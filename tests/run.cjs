@@ -1,0 +1,424 @@
+const assert = require("node:assert/strict");
+const { createHarness } = require("./harness.cjs");
+const h = createHarness(),
+  { run, tick, elements, window } = h;
+let passed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    console.log("PASS", name);
+    passed++;
+  } catch (e) {
+    console.error("FAIL", name, "\n", e.stack);
+    process.exitCode = 1;
+  }
+}
+function reset() {
+  run(
+    "unfairOn=false;hasSketch=false;firingPoints=[];manualGuns=[];reset({seed:42});game.waveTimer=999;game.worldTimer=999;game.pickupTimer=999;game.rescue.next=999;game.weather.timer=999;renderHUD();",
+  );
+}
+function equal(expr, val) {
+  assert.equal(run(expr), val, expr);
+}
+function ok(expr) {
+  assert.ok(run(expr), expr);
+}
+test("HTML script loading and ready screen", () => {
+  equal("game.mode", "ready");
+  equal("game.buildings.length", 3);
+  assert.match(elements.start.textContent, /Start/);
+  run("draw();renderHUD()");
+});
+test("Launch menu and header respond to a single click before the next frame", () => {
+  for (const [hangar, start] of [
+    ["ready-hangar", "ready-start"],
+    ["hangar-open", "start"],
+  ]) {
+    const { elements, run } = createHarness();
+    assert.equal(elements["ready-menu"].hidden, false);
+    elements[hangar].click();
+    assert.equal(elements.hangar.open, true);
+    elements["hangar-close"].click();
+    elements[start].click();
+    assert.equal(run("game.mode"), "playing");
+    assert.equal(elements["ready-menu"].hidden, true);
+    assert.equal(elements["flight-status"].textContent, "IN FLIGHT");
+    assert.equal(elements.pause.disabled, false);
+  }
+});
+test("Fullscreen preserves flight and follows browser exit and fallback shortcuts", () => {
+  const { elements, document, window, run } = createHarness();
+  const classes = new Set();
+  elements.app.classList = {
+    contains: (name) => classes.has(name),
+    add: (name) => classes.add(name),
+    remove: (name) => classes.delete(name),
+    toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
+  };
+  document.documentElement = {
+    requestFullscreen() {
+      document.fullscreenElement = this;
+      document.emit("fullscreenchange");
+    },
+  };
+  document.exitFullscreen = () => {
+    document.fullscreenElement = null;
+    document.emit("fullscreenchange");
+  };
+  elements.start.click();
+  elements.fullscreen.click();
+  assert.ok(classes.has("fullscreen"));
+  assert.equal(elements.fullscreen.textContent, "Exit fullscreen");
+  document.exitFullscreen();
+  assert.ok(!classes.has("fullscreen"));
+  document.fullscreenEnabled = false;
+  window.emit("keydown", { code: "KeyM" });
+  assert.ok(classes.has("window-fill"));
+  window.emit("keydown", { code: "Escape" });
+  assert.equal(classes.size, 0);
+  assert.equal(run("game.mode"), "playing");
+  window.emit("keydown", { code: "KeyP" });
+  assert.equal(run("game.mode"), "paused");
+});
+test("Start, touch scaling, arrow steering, pause and restart", () => {
+  elements.start.click();
+  equal("game.mode", "playing");
+  reset();
+  elements.sky.bounds = { left: 10, top: 20, width: 450, height: 250 };
+  elements.sky.emit("pointermove", { pointerType: "mouse", clientX: 210, clientY: 120 });
+  equal("input.x", 150);
+  elements.sky.emit("pointermove", { pointerType: "touch", clientX: 210, clientY: 120 });
+  equal("input.x", 400);
+  equal("input.y", 200);
+  tick(0.5);
+  ok("game.player.x>300 && game.player.x<400");
+  const x = run("game.player.x"),
+    y = run("game.player.y");
+  assert.ok(window.emit("keydown", { code: "ArrowLeft" }).prevented);
+  window.emit("keydown", { code: "ArrowUp" });
+  tick(0.1);
+  const dx = x - run("game.player.x"),
+    dy = y - run("game.player.y");
+  assert.ok(dx > 0 && dy > 0 && Math.abs(Math.hypot(dx, dy) - 34.5) < 0.01);
+  window.emit("keyup", { code: "ArrowLeft" });
+  window.emit("keyup", { code: "ArrowUp" });
+  tick(0.1);
+  equal("game.player.x", x - dx);
+  equal("game.player.y", y - dy);
+  window.emit("keydown", { code: "ArrowDown" });
+  window.emit("keydown", { code: "ArrowRight" });
+  tick(0.1);
+  assert.ok(run("game.player.x") > x - dx && run("game.player.y") > y - dy);
+  elements.pause.click();
+  equal("game.mode", "paused");
+  const distance = run("game.distance");
+  tick(0.5);
+  equal("game.distance", distance);
+  elements.pause.click();
+  equal("game.mode", "playing");
+  elements.start.click();
+  equal("game.distance", 0);
+  equal("game.mode", "playing");
+});
+test("Hangar previews, launch stats, restart and custom sketch retention", () => {
+  const { elements, run, window } = createHarness();
+  run("hasSketch=true");
+  assert.ok(run("fleet.length") >= 6);
+  for (let i = 0; i < run("fleet.length"); i++) {
+    elements["hangar-open"].click();
+    if (i) elements["next-jet"].click();
+    assert.equal(elements["plane-name"].textContent, run("fleet[" + i + "].name"));
+    elements["launch-jet"].click();
+    assert.ok(run("game.plane===fleet[" + i + "] && hasSketch && !usingSketch()"));
+    window.emit("keydown", { code: "ArrowRight" });
+    run("movePlayer(.1);firePlayer();dropBomb();draw()");
+    assert.ok(
+      run(
+        "game.player.cooldown===game.plane.gun && game.player.bombCooldown===game.plane.bomb && Math.abs(game.player.x-150-game.plane.speed*.1)<.001",
+      ),
+    );
+    elements.start.click();
+    assert.equal(run("game.plane===fleet[" + i + "]"), true);
+  }
+  elements["design-open"].click();
+  elements.flyDesign.click();
+  assert.ok(run("usingSketch() && game.plane===fleet[0]"));
+});
+test("Difficulty changes incoming damage and wave spacing", () => {
+  const { elements, run } = createHarness();
+  for (const [level, hull, min, max] of [
+    ["Easy", 88, 14, 18],
+    ["Normal", 80, 11, 13],
+    ["Hard", 72, 8, 10],
+  ]) {
+    elements["hangar-open"].click();
+    elements.difficulty.value = level;
+    elements["launch-jet"].click();
+    run("damage(20);game.waveTimer=0;updateWaves(.1)");
+    assert.equal(run("game.player.health"), hull);
+    const interval = run("game.waveTimer");
+    assert.ok(interval >= min && interval <= max);
+  }
+});
+test("Mouse-held fire, Space after HUD button focus, right click strike", () => {
+  reset();
+  elements.sky.emit("pointerdown", { clientX: 85, clientY: 115 });
+  tick(0.1);
+  ok("game.projectiles.some(s=>s.team==='friendly'&&s.kind==='tracer')");
+  elements.sky.emit("pointerup");
+  equal("input.fire", false);
+  window.emit("keydown", { code: "Space", target: elements.start });
+  equal("input.fire", true);
+  window.emit("keyup", { code: "Space" });
+  equal("input.fire", false);
+  elements.sky.emit("pointerdown", { button: 2, clientX: 85, clientY: 115 });
+  ok("game.projectiles.some(s=>s.kind==='bomb')");
+});
+test("Automatic silhouette tips and manually marked unlimited muzzle offsets", () => {
+  reset();
+  // Two disconnected right tips in the transparent pixel buffer.
+  const pixels = new Uint8ClampedArray(40 * 20 * 4);
+  for (const y of [3, 4, 5, 13, 14, 15])
+    for (let x = 20; x < 37; x++) pixels[(y * 40 + x) * 4 + 3] = 255;
+  run("var fixture = new Uint8ClampedArray(" + JSON.stringify([...pixels]) + ");");
+  equal("detectFiringPoints(fixture,40,20).length", 2);
+  equal("detectFiringPoints(new Uint8ClampedArray(40*20*4),40,20).length", 0);
+  run(
+    "hasSketch=true; manualGuns=Array.from({length:12},(_,i)=>({x:300,y:10+i*10}));setFiringPoints();",
+  );
+  equal("getFiringPoints().length", 12);
+  run("firePlayer()");
+  equal("game.projectiles.length", 12);
+  run("clearDesign()");
+  equal("hasSketch", false);
+  equal("getFiringPoints().length", 1);
+});
+test("Real sketch drawing, designer controls and manual marker events (canvas if available)", () => {
+  reset();
+  elements["design-open"].click();
+  equal("game.mode", "paused");
+  assert.equal(elements["design-panel"].open, true);
+  const c = elements.designCanvas;
+  c.emit("pointerdown", { clientX: 50, clientY: 70 });
+  c.emit("pointermove", { clientX: 320, clientY: 70 });
+  c.emit("pointerup");
+  equal("hasSketch", true);
+  if (h.native) ok("firingPoints.length>=1");
+  elements["mark-guns"].click();
+  c.emit("pointerdown", { clientX: 310, clientY: 60 });
+  c.emit("pointerdown", { clientX: 310, clientY: 90 });
+  equal("manualGuns.length", 2);
+  equal("firingPoints.length", 2);
+  elements.flyDesign.click();
+  equal("game.mode", "playing");
+  equal("firingPoints.length", 2);
+  equal("hasSketch", true);
+  run("draw()");
+  elements["design-open"].click();
+  elements.skipDesign.click();
+  equal("hasSketch", false);
+  equal("manualGuns.length", 0);
+  equal("game.mode", "playing");
+});
+test("Five building styles, stable art, terrain collision and ground crash", () => {
+  reset();
+  run("game.buildings=BUILDING_TYPES.map((type,i)=>makeBuilding(type,i*160));");
+  equal("new Set(game.buildings.map(b=>b.type)).size", 5);
+  const before = run("JSON.stringify(game.buildings)");
+  run("draw();draw()");
+  equal("JSON.stringify(game.buildings)", before);
+  run("game.buildings=[makeBuilding('castle',140)];game.player.y=360;input.y=360;collideWorld()");
+  equal("game.player.health", 65);
+  ok("game.player.y<340");
+  run("game.buildings=[];game.player.y=449;input.y=449;movePlayer(.025)");
+  equal("game.mode", "over");
+  equal("game.reason", "Ground collision");
+});
+test("Carrier landing, fuel/repair, deck travel, takeoff; no instant fuel refill", () => {
+  reset();
+  run(
+    "game.carriers=[makeCarrier(90)];game.player.x=180;game.player.y=397;input.x=180;input.y=LAND_Y;game.player.fuel=25;game.player.health=45;",
+  );
+  tick(0.2);
+  ok("!!game.player.dock");
+  ok("game.player.health>45&&game.player.health<60 && game.player.fuel>25");
+  tick(1.5);
+  ok("game.player.health>85 && game.player.fuel>75");
+  run("input.y=310");
+  tick(0.1);
+  equal("game.player.dock", null);
+  ok("game.player.y<LAND_Y");
+});
+test("All five aircraft have distinct stats; waves spawn tanks and rotate boss types", () => {
+  reset();
+  equal("Object.keys(AIR_TYPES).length", 5);
+  run("game.waveTimer=0;updateWaves(.1)");
+  equal("game.wave", 1);
+  ok("game.enemies.length>=3&&game.tanks.length===1");
+  run("game.wave=2;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)");
+  equal("game.boss.type", "citadel");
+  run("game.boss=null;game.wave=5;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)");
+  equal("game.boss.type", "talon");
+  run("game.boss=null;game.wave=8;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)");
+  equal("game.boss.type", "hydra");
+});
+test("Each boss's three phases and actual escalating patterns; kills scored once", () => {
+  for (const index of [0, 1, 2]) {
+    reset();
+    run("game.boss=makeBoss(" + index + ",3);game.boss.x=730;bossAttack(game.boss);");
+    const phase1 = run("game.projectiles.length");
+    equal("game.boss.phase", 1);
+    run("hitEnemy(game.boss,game.boss.max*.4);game.projectiles=[];bossAttack(game.boss)");
+    equal("game.boss.phase", 2);
+    ok("game.projectiles.length>" + phase1);
+    const phase2 = run("game.projectiles.length");
+    run("hitEnemy(game.boss,game.boss.max*.35);game.projectiles=[];bossAttack(game.boss)");
+    equal("game.boss.phase", 3);
+    ok("game.projectiles.length>" + phase2);
+    run("var deadBoss=game.boss;hitEnemy(deadBoss,100);hitEnemy(deadBoss,100)");
+    equal("game.boss", null);
+    equal("game.kills", 1);
+    ok("game.points>=2000");
+    equal("game.waveTimer", 4);
+  }
+});
+test("Enemy tank fires aimed shell, bomb destroys tank, combo/mission score", () => {
+  reset();
+  run("game.tanks=[makeTank(250)];game.tanks[0].timer=0;updateCombat(.025)");
+  ok("game.projectiles.some(s=>s.team==='hostile'&&s.kind==='shell'&&s.vy<0)");
+  run(
+    "game.projectiles=[];game.tanks=[makeTank(200)];projectile(200,445,0,0,'friendly',{kind:'bomb',damage:5,radius:5});updateProjectiles(.025)",
+  );
+  equal("game.kills", 1);
+  ok("game.tanks[0].dead");
+  run("game.kills=3;game.combo=1;awardKill(100)");
+  equal("game.objective", 9);
+  ok("game.points>=500");
+});
+test("Tank and wingman calls, cooldowns, targets and expiry", () => {
+  reset();
+  run("game.tanks=[makeTank(260)];game.enemies=[makeEnemy('fighter',310,170)];");
+  equal("callTank()", true);
+  equal("callTank()", false);
+  equal("callWingman()", true);
+  equal("callWingman()", false);
+  run("updateSupport(.7)");
+  ok("game.projectiles.filter(s=>s.kind==='support').length>=2");
+  run(
+    "game.support.friendlyTanks[0].life=.01;game.support.wingmen[0].life=.01;updateSupport(.1);cleanCombat()",
+  );
+  equal("game.support.friendlyTanks.length", 0);
+  equal("game.support.wingmen.length", 0);
+  ok("game.support.tankCooldown>0");
+});
+test("Rescue pickup requires proximity, passenger delivery on carrier, missed rescue", () => {
+  reset();
+  run("spawnRescue(150,190);");
+  tick(0.15);
+  equal("game.rescue.state", "search");
+  // Follow the drifting target until collection.
+  for (let i = 0; i < 25; i++) {
+    run(
+      "if(game.rescue.target){game.player.x=game.rescue.target.x;game.player.y=game.rescue.target.y;input.x=game.player.x;input.y=game.player.y;}update(.025)",
+    );
+  }
+  equal("game.rescue.state", "carrying");
+  run(
+    "game.carriers=[makeCarrier(60)];game.player.x=150;game.player.y=LAND_Y;input.x=150;input.y=LAND_Y;movePlayer(.025);updateRescue(.025)",
+  );
+  equal("game.rescue.state", "complete");
+  equal("game.rescue.rescued", 1);
+  ok("game.points>=1000");
+  run("spawnRescue(-45,200);updateRescue(.1)");
+  equal("game.rescue.state", "missed");
+  equal("game.rescue.missed", 1);
+});
+test("Crosswind changes flight; lightning warns, hits once, dodge works; fog transition", () => {
+  reset();
+  run("setWeather('crosswind',10);game.clock=0;");
+  const x = run("game.player.x");
+  run("movePlayer(.025)");
+  ok("game.player.x>" + x);
+  run("setWeather('storm',10);game.weather.nextStrike=0;updateWeather(.025)");
+  ok("!!game.weather.strike&&!game.weather.strike.active");
+  run("game.weather.strike.x=game.player.x;game.weather.strike.timer=.01;updateWeather(.025)");
+  equal("game.player.health", 74);
+  ok("game.weather.strike.hit");
+  run("game.player.immune=0;updateWeather(.025)");
+  equal("game.player.health", 74);
+  run("game.weather.strike={x:800,timer:.01,active:false,hit:false};updateWeather(.025)");
+  equal("game.player.health", 74);
+  run("setWeather('fog',10);draw()");
+  equal("game.weather.kind", "fog");
+});
+test("Pickups: repair, fuel, shield, rapid-fire, damage and reset", () => {
+  reset();
+  run(
+    "game.player.health=35;game.player.fuel=30;game.pickups=['shield','weapon','fuel','repair'].map(kind=>({x:150,y:190,kind}));updatePickups(.01);",
+  );
+  equal("game.shield", 2);
+  equal("game.rapid", 10);
+  equal("game.player.health", 65);
+  equal("game.player.fuel", 63);
+  run("damage(20)");
+  equal("game.shield", 1);
+  equal("game.player.health", 65);
+  run("game.player.immune=0;game.shield=0;damage(20)");
+  equal("game.player.health", 45);
+  run("reset({seed:2})");
+  equal("game.shield", 0);
+  equal("game.rapid", 0);
+  equal("game.player.health", 100);
+});
+test("Optional powers: infinite fuel, auto-repair, rapid fire, turbo, magnet, invincibility, freeze, black hole", () => {
+  reset();
+  equal("unfairOn", false);
+  run("toggleUnfair();game.player.health=60;game.player.fuel=12;damage(99);updatePowers(.5)");
+  equal("game.player.health", 64);
+  equal("game.player.fuel", 100);
+  run("firePlayer()");
+  equal("game.projectiles.length", 3);
+  equal("game.player.cooldown", 0.12);
+  run("input.x=800;input.turbo=true;movePlayer(.1)");
+  ok("game.player.x>200");
+  run(
+    "game.pickups=[{x:game.player.x+100,y:game.player.y,kind:'fuel'}];var beforePickup=game.pickups[0].x;updatePickups(.1)",
+  );
+  ok("game.pickups[0].x < beforePickup-12");
+  run(
+    "game.boss=makeBoss(0,3);game.boss.x=750;game.boss.timer=0;freezeBoss();var frozen=game.boss.age;game.projectiles=[];updateBoss(.1)",
+  );
+  equal("game.boss.age", 0);
+  equal("game.projectiles.length", 0);
+  run(
+    "fireHole();game.enemies=[makeEnemy('scout',game.powers.hole.x,game.powers.hole.y)];updatePowers(.025)",
+  );
+  equal("game.enemies[0].dead", true);
+  run("toggleUnfair()");
+  equal("game.powers.hole", null);
+  equal("game.powers.freeze", 0);
+  equal("unfairOn", false);
+});
+test("Long deterministic simulation with real rendering and no NaN state", () => {
+  reset();
+  run("reset({seed:2026});toggleUnfair();input.fire=true;");
+  for (let i = 0; i < 3600; i++) {
+    run(
+      "if(game.mode==='checkpoint')continueFlight();input.fire=true;input.x=170;input.y=game.boss?game.boss.y:155+Math.sin(game.clock)*90;if(game.support.tankCooldown<=0)callTank();if(game.support.wingCooldown<=0)callWingman();if(game.boss&&game.powers.freeze<=0)freezeBoss();update(.05);",
+    );
+    if (i % 120 === 0) run("draw();renderHUD()");
+  }
+  equal("game.mode", "playing");
+  ok("game.clock>170&&game.wave>=6&&game.kills>10");
+  ok(
+    "Number.isFinite(game.points)&&Number.isFinite(game.player.x)&&Number.isFinite(game.player.y)&&game.projectiles.length<400",
+  );
+  console.log(
+    "  Simulation summary:",
+    run(
+      "JSON.stringify({seconds:Math.floor(game.clock),wave:game.wave,kills:game.kills,points:game.points,rescued:game.rescue.rescued,projectiles:game.projectiles.length})",
+    ),
+  );
+});
+console.log("\n" + passed + " tests passed; native Canvas: " + h.native);

@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101e25" />
+    <title>Skyline Flight — Combat Command</title>
+    <link rel="stylesheet" href="styles/styles.css" />
+    <link rel="stylesheet" href="styles/fullscreen.css" />
+  <link rel="stylesheet" href="styles/mission.css" />
+  </head>
+  <body id="app">
+    <main class="command">
+      <header class="header">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">✈</span>
+          <div>
+            <h1>Skyline <em>Flight</em></h1>
+            <p id="loadout">Sunstrike · Normal</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="fullscreen" class="secondary" aria-pressed="false" aria-keyshortcuts="M">
+            Fullscreen
+          </button>
+          <button id="hangar-open" class="secondary">Hangar</button>
+          <button id="open-board" aria-label="Achievement board" title="Achievement board">★</button>
+          <button id="design-open" class="secondary">Designer</button>
+          <button id="pause" class="secondary" disabled>Pause</button>
+          <button id="start" class="primary">Start sortie <span>↗</span></button>
+        </div>
+      </header>
+      <section class="dashboard" aria-label="Flight instruments">
+        <div class="instrument">
+          <span>HULL</span><strong id="hull-value">100%</strong>
+          <div class="meter"><i id="hull-bar"></i></div>
+        </div>
+        <div class="instrument fuel">
+          <span>FUEL</span><strong id="fuel-value">100%</strong>
+          <div class="meter"><i id="fuel-bar"></i></div>
+        </div>
+        <div class="instrument compact"><span>WAVE</span><strong id="wave">01</strong></div>
+        <div class="instrument compact"><span>SCORE</span><strong id="score">0</strong></div>
+        <div class="instrument compact"><span>DISTANCE</span><strong id="distance">0</strong></div>
+        <div class="instrument compact">
+          <span>HITS / COMBO</span><strong id="hits">0 / ×1</strong>
+        </div>
+      </section>
+      <section class="battlefield" aria-label="Battlefield">
+        <div class="battle-top">
+          <span id="weather-label"><i class="signal"></i> Clear skies</span>
+          <span id="buff-label">Shield 0 · Weapon normal</span>
+          <span id="flight-status">Standby</span>
+        </div>
+        <div class="viewport">
+          <canvas
+            id="sky"
+            width="900"
+            height="500"
+            aria-label="Side-scrolling air combat battlefield. Use arrow keys or touch to fly. Hold primary click or Space to fire."
+          ></canvas>
+          <section id="report" hidden aria-label="Flight report">
+<div class="report-card">
+<div id="report-kicker"></div>
+<h2 id="report-title"></h2>
+<div id="report-score"></div>
+<p id="report-tally"></p>
+<div id="report-awards"></div>
+<p id="report-lives"></p>
+<div class="launch-actions"><button id="report-board">Achievements</button><button class="primary" id="proceed">Continue</button></div>
+</div></section>
+<section id="ready-menu" aria-label="Launch options">
+            <div class="launch-card">
+              <h2>Take command</h2>
+              <p>Arrow keys or touch to fly · Space to fire</p>
+              <div class="launch-actions">
+                <button id="ready-hangar" aria-haspopup="dialog" aria-controls="hangar">
+                  Hangar
+                </button>
+                <button id="ready-start" class="primary">Start sortie ↗</button>
+              </div>
+              <button id="ready-board">★ Achievement board</button>
+            </div>
+          </section>
+        </div>
+        <div class="mission-row">
+          <div>
+            <span class="eyebrow">RESCUE</span
+            ><strong id="rescue-status">Awaiting distress signal</strong>
+          </div>
+          <div>
+            <span class="eyebrow">COMBAT OBJECTIVE</span
+            ><strong id="objective">Destroy 4 hostile units</strong>
+          </div>
+          <div class="news" aria-live="polite" id="notification">Ready for deployment.</div>
+        </div>
+      </section>
+      <section class="control-panel" aria-label="Combat and support controls">
+        <div class="control-group">
+          <span class="eyebrow">WEAPONS</span>
+          <div class="button-row">
+            <button id="fire" class="action fire" aria-label="Hold to fire">
+              Fire <kbd>Space</kbd>
+            </button>
+            <button id="bomb" class="action">Ground strike <kbd>Q</kbd></button>
+          </div>
+        </div>
+        <div class="control-group">
+          <span class="eyebrow">TACTICAL SUPPORT</span>
+          <div class="button-row">
+            <button id="support-mode" aria-pressed="true" class="action support">Auto support</button>
+<span id="support-timers"></span>
+<button id="strike-support" class="action support">Airstrike <kbd>A</kbd><small id="strike-status"></small></button>
+<button id="tank-support" class="action support">
+              Tank support <kbd>T</kbd><small id="tank-status">Ready</small>
+            </button>
+            <button id="wing-support" class="action support">
+              Wingman <kbd>G</kbd><small id="wing-status">Ready</small>
+            </button>
+          </div>
+        </div>
+        <div class="control-group unfair-group">
+          <span class="eyebrow">OPTIONAL ADVANTAGES</span>
+          <div class="button-row">
+            <button id="unfair-toggle" class="action toggle" aria-pressed="false">
+              Unfair: OFF
+            </button>
+            <button id="black-hole" class="action" disabled>Black hole <kbd>B</kbd></button>
+            <button id="freeze" class="action" disabled>Freeze <kbd>F</kbd></button>
+            <button id="turbo" class="action" disabled>Turbo <kbd>Shift</kbd></button>
+          </div>
+        </div>
+      </section>
+      <footer class="flight-manual">
+        <p>
+          <strong>Fly:</strong> Use arrow keys or drag on touch. <strong>Fire:</strong> Hold left
+          click or Space. <strong>Bomb:</strong> Q or right click. <strong>Land:</strong> Lower onto
+          a carrier deck; press ↑ to take off.
+        </p>
+        <p>
+          <strong>Rescue:</strong> Hover close to the parachute, then deliver the survivor to a
+          carrier. Avoid lightning warning zones. <strong>Pause:</strong> P or Esc outside
+          fullscreen. <strong>Fullscreen:</strong> M.
+        </p>
+      </footer>
+    </main>
+    <dialog id="board" aria-labelledby="board-title">
+<div class="dialog-head"><h2 id="board-title">Achievement board</h2><button id="close-board" aria-label="Close achievement board">✕</button></div>
+<div class="rank-banner"><strong id="rank-name"></strong><span id="rank-next"></span>
+<div class="rank-track"><i id="rank-fill"></i></div>
+<div id="personal-best"></div></div>
+<h3>High scores</h3><ol id="top-scores"></ol>
+<h3>Recent flights · oldest first</h3>
+<div class="chart-key"><span>Flight time</span><span>Score</span></div>
+<div id="time-chart"></div>
+<h3>Medals · single flight</h3><div id="medals"></div>
+<p id="record-note"></p>
+</dialog>
+    <dialog id="hangar" aria-labelledby="hangar-title">
+      <div class="dialog-head">
+        <h2 id="hangar-title">Aircraft hangar</h2>
+        <button id="hangar-close" aria-label="Close hangar">✕</button>
+      </div>
+      <div class="jet-stage">
+        <button id="prev-jet" aria-label="Previous aircraft">‹</button>
+        <canvas width="360" height="180" id="jet-preview" aria-hidden="true"></canvas>
+        <button id="next-jet" aria-label="Next aircraft">›</button>
+      </div>
+      <div aria-live="polite">
+        <span id="plane-role" class="eyebrow"></span>
+        <h3 id="plane-name"></h3>
+        <p id="plane-stats"></p>
+      </div>
+      <fieldset class="levels">
+<legend>Difficulty</legend>
+<input id="difficulty" type="hidden" value="Normal">
+<div class="level-row">
+<button id="level-Easy" aria-pressed="false"><span aria-hidden="true">❯</span>Easy<small>Training</small></button>
+<button id="level-Normal" aria-pressed="true"><span aria-hidden="true">❯❯</span>Normal<small>Patrol</small></button>
+<button id="level-Hard" aria-pressed="false"><span aria-hidden="true">❯❯❯</span>Hard<small>Elite</small></button>
+</div>
+<p id="level-detail" aria-live="polite"></p>
+</fieldset>
+<button id="launch-jet" class="primary">Start new sortie ↗</button>
+    </dialog>
+    <dialog id="design-panel" aria-labelledby="design-title">
+      <div class="dialog-head">
+        <div>
+          <span class="eyebrow">AIRCRAFT WORKSHOP</span>
+          <h2 id="design-title">Design your plane</h2>
+        </div>
+        <button id="close-design" class="secondary" aria-label="Close designer">✕</button>
+      </div>
+      <p>
+        Draw a right-facing aircraft. Detected tips become firing points; optionally mark your own
+        muzzles.
+      </p>
+      <div class="design-wrap" id="mark-layer">
+        <canvas
+          id="designCanvas"
+          width="360"
+          height="180"
+          aria-label="Draw your own right-facing plane"
+        ></canvas>
+        <div class="design-guide" aria-hidden="true">NOSE →</div>
+      </div>
+      <div id="firing-status">Estimated firing points: 0</div>
+      <div class="button-row designer-tools">
+        <label class="ink">Ink <input id="inkColor" type="color" value="#e68d42" /></label>
+        <button id="clearDesign" class="secondary">Clear sketch</button>
+        <button id="mark-guns" class="secondary" aria-pressed="false">Mark guns: OFF</button>
+        <button id="clear-guns" class="secondary">Clear guns</button>
+      </div>
+      <p class="design-note">
+        Manual muzzles override automatic detection. Mark as many as you like. Drawing and firing
+        points stay with you when you restart.
+      </p>
+      <div class="dialog-actions">
+        <button id="skipDesign" class="secondary">Use default &amp; fly</button
+        ><button id="flyDesign" class="primary">Fly this aircraft</button>
+      </div>
+    </dialog>
+    <script src="src/core/fleet.js"></script>
+    <script src="src/core/career.js"></script>
+    <script src="src/core/game.js"></script>
+    <script src="src/gameplay/checkpoints.js"></script>
+    <script src="src/gameplay/world.js"></script>
+    <script src="src/gameplay/combat.js"></script>
+    <script src="src/gameplay/features.js"></script>
+    <script src="src/gameplay/unfair.js"></script>
+    <script src="src/ui/designer.js"></script>
+    <script src="src/ui/controls.js"></script>
+    <script src="src/rendering/jet.js"></script>
+    <script src="src/rendering/renderer.js"></script>
+    <script src="src/ui/hud.js"></script>
+    <script src="src/ui/fullscreen.js"></script>
+    <script src="src/ui/hangar.js"></script>
+    <script src="src/ui/board.js"></script>
+    <script src="src/main.js"></script>
+  </body>
+</html>

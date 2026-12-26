@@ -1,0 +1,142 @@
+/* Reserve space for instruments first. The canvas fits the remaining rectangle. */
+.fullscreen {
+  overflow: hidden;
+  background: var(--bg);
+}
+.fullscreen .command {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  padding: 4px;
+  gap: 4px;
+}
+.fullscreen .header,
+.fullscreen .dashboard,
+.fullscreen .control-panel {
+  margin: 0;
+  gap: 4px;
+}
+.fullscreen :is(.brand p, .brand-mark, .flight-manual, .eyebrow, .meter) {
+  display: none;
+}
+.fullscreen h1 {
+  font-size: 20px;
+}
+.fullscreen button {
+  padding: 5px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+  min-height: 32px;
+}
+.fullscreen .instrument {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 6px;
+}
+.fullscreen .instrument strong {
+  font-size: 15px;
+  margin: 0;
+}
+.fullscreen .battlefield {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.fullscreen .viewport {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  background: #080f13;
+}
+.fullscreen #sky {
+  width: min(100cqw, 180cqh);
+}
+.fullscreen :is(.battle-top, .mission-row) {
+  padding: 3px 8px;
+  min-height: 0;
+  font-size: 11px;
+}
+.fullscreen .mission-row strong {
+  font-size: 11px;
+  margin: 0;
+}
+.fullscreen .control-panel,
+.fullscreen .button-row {
+  flex-wrap: nowrap;
+}
+.fullscreen .control-panel {
+  overflow-x: auto;
+}
+.fullscreen .control-group {
+  padding: 0;
+  border: none;
+}
+.fullscreen .control-group button {
+  flex: 1;
+}
+.fullscreen .action small {
+  display: inline;
+  margin-left: 4px;
+}
+@media (max-width: 1000px), (max-height: 540px) {
+  .fullscreen :is(.brand, kbd, .action small) {
+    display: none;
+  }
+  .fullscreen .header-actions {
+    width: 100%;
+    gap: 3px;
+  }
+  .fullscreen .header-actions button {
+    flex: 1;
+    white-space: normal;
+  }
+  .fullscreen button {
+    font-size: 11px;
+    padding: 3px 5px;
+  }
+  .fullscreen .button-row {
+    gap: 3px;
+  }
+}
+@media (max-width: 700px) {
+  .fullscreen .control-panel {
+    flex-wrap: wrap;
+  }
+  .fullscreen .unfair-group {
+    width: 100%;
+  }
+  .fullscreen .instrument {
+    flex-direction: column;
+    padding: 1px;
+  }
+}
+@media (max-height: 540px) {
+  .fullscreen .dashboard {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .fullscreen .instrument:nth-child(n + 5),
+  .fullscreen .battle-top {
+    display: none;
+  }
+  .fullscreen .instrument {
+    flex-direction: row;
+  }
+  .fullscreen .control-panel {
+    flex-wrap: nowrap;
+  }
+  .fullscreen .unfair-group {
+    width: auto;
+  }
+}
+.fullscreen .control-panel .action:not(#fire, #turbo) {
+  touch-action: pan-x;
+}
+@media (max-width: 520px) {
+  .fullscreen .header-actions button {
+    padding: 3px;
+    font-size: 10px;
+  }
+}
