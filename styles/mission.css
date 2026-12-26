@@ -1,61 +1,267 @@
-.levels {padding:0;border:0;margin:0;min-width:0}
-.levels legend {font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.12em}
-.level-row {display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.level-row button {--accent:var(--gold);padding:10px 3px;background:#101e25}
-#level-Easy {--accent:#75e1bd}
-#level-Hard {--accent:#ff897a}
-.level-row span,.level-row small {display:block; color:var(--accent);font-size:11px;letter-spacing:.09em}
-.level-row small {font-weight:500;color:var(--muted)}
-.level-row button[aria-pressed=true] {border-color:var(--accent);box-shadow:inset 0 -3px var(--accent);background:linear-gradient(0deg,color-mix(in srgb,var(--accent) 17%,#101e25),#101e25)}
-#level-detail {font-size:12px;margin:8px 0 0;color:var(--muted)}
-#difficulty {display:none}
-#support-timers {font: 11px ui-monospace,monospace; color:var(--blue);white-space:nowrap}
-.control-panel [hidden] {display:none!important}
-#support-mode[aria-pressed=true] {border-color:#61bfab;color:#98ead8}
-.fullscreen .action.support small {display:block;font-size:10px;margin:0}
-@media(max-width:700px) {
- #support-timers {font-size:10px;white-space:normal;max-width:130px}
+.levels {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
 }
-#report:not([hidden]) {position:absolute;inset:0;background:#07131a99;display:grid;place-items:center;overflow:auto}
-.report-card {width:min(95%,470px);padding:20px;border:1px solid #60888f;border-radius:14px;text-align:center;background:linear-gradient(145deg,#213a46,#0c1922);box-shadow:0 8px 40px #0005}
-#report-kicker {font-size:11px;font-weight:bold;color:var(--blue);letter-spacing:.12em}
-.report-card h2 {margin:6px 0;font-size:24px}
-#report-score {color:var(--gold);font-weight:750}
-.report-card p {margin:8px 0;font-size:13px}
-#report-lives {color:var(--muted)}
-@media(max-height:450px),(max-width:560px){
-.report-card {padding:6px;font-size:12px}
-.report-card h2 {font-size:16px;margin:0}
-.report-card p {font-size:11px;margin:3px 0}
-.report-card button {padding:3px;min-height:30px}
+.levels legend {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
 }
-#open-board,#ready-board,#report-awards {color:var(--gold)}
-#ready-board {background:transparent;border:0;font-size:12px;margin-top:6px;padding:5px 10px}
-#board {width:min(95vw,580px);font-size:13px}
-#board h3 {font-size:14px;margin:18px 0 6px}
-.rank-banner {margin-top:12px;padding:14px;background:linear-gradient(105deg,#2b4552,#15232c);border:1px solid #44616c;border-radius:10px}
-#rank-name {font-size:24px;color:var(--gold)}
-#rank-next {float:right;color:var(--muted);margin-top:9px;font-size:12px}
-.rank-track {height:5px;background:#0d181d;margin:8px 0}
-#rank-fill {display:block;height:100%;background:var(--gold)}
-#top-scores {padding:0;list-style:none;margin:0}
-.score-row {border-bottom:1px solid var(--stroke);padding:5px 0;font-variant-numeric:tabular-nums}
-.score-row:first-child,.score-number,.chart-key span:last-child {color:var(--gold)}
-.chart-key,.chart-row {display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--blue);font:12px/1.7 ui-monospace,monospace}
-.bars {flex:1}
-.bars i {height:4px;display:block;border-radius:2px}
-.duration-bar {background:var(--blue)}
-.score-bar {background:var(--gold);margin-top:2px}
-.score-number {width:70px;text-align:right}
-#medals {display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-.medal {border:1px solid var(--stroke);border-radius:7px;padding:9px;color:var(--muted)}
-.medal small {display:block}
-.earned {border-color:#917642;background:#302d25}
-.earned strong {color:var(--gold)}
-#record-note {font-size:12px;color:var(--muted)}
-@media (max-height:440px),(max-width:500px) {
-  .launch-card p {display:none}
-  #ready-board {margin:0}
-  #report {font-size:11px}
-  #rank-next {float:none;display:block}
+.level-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.level-row button {
+  --accent: var(--gold);
+  padding: 10px 3px;
+  background: #101e25;
+}
+#level-Easy {
+  --accent: #75e1bd;
+}
+#level-Hard {
+  --accent: #ff897a;
+}
+.level-row span,
+.level-row small {
+  display: block;
+  color: var(--accent);
+  font-size: 11px;
+  letter-spacing: 0.09em;
+}
+.level-row small {
+  font-weight: 500;
+  color: var(--muted);
+}
+.level-row button[aria-pressed="true"] {
+  border-color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--accent) 17%, #101e25), #101e25);
+}
+#level-detail {
+  font-size: 12px;
+  margin: 8px 0 0;
+  color: var(--muted);
+}
+#difficulty {
+  display: none;
+}
+#support-timers {
+  font:
+    11px ui-monospace,
+    monospace;
+  color: var(--blue);
+  white-space: nowrap;
+}
+.control-panel [hidden] {
+  display: none !important;
+}
+#support-mode[aria-pressed="true"] {
+  border-color: #61bfab;
+  color: #98ead8;
+}
+.fullscreen .action.support small {
+  display: block;
+  font-size: 10px;
+  margin: 0;
+}
+@media (max-width: 700px) {
+  #support-timers {
+    font-size: 10px;
+    white-space: normal;
+    max-width: 130px;
+  }
+}
+#report:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  background: #07131a99;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+}
+.report-card {
+  width: min(95%, 470px);
+  padding: 20px;
+  border: 1px solid #60888f;
+  border-radius: 14px;
+  text-align: center;
+  background: linear-gradient(145deg, #213a46, #0c1922);
+  box-shadow: 0 8px 40px #0005;
+}
+#report-kicker {
+  font-size: 11px;
+  font-weight: bold;
+  color: var(--blue);
+  letter-spacing: 0.12em;
+}
+.report-card h2 {
+  margin: 6px 0;
+  font-size: 24px;
+}
+#report-score {
+  color: var(--gold);
+  font-weight: 750;
+}
+.report-card p {
+  margin: 8px 0;
+  font-size: 13px;
+}
+#report-lives {
+  color: var(--muted);
+}
+@media (max-height: 450px), (max-width: 560px) {
+  .report-card {
+    padding: 6px;
+    font-size: 12px;
+  }
+  .report-card h2 {
+    font-size: 16px;
+    margin: 0;
+  }
+  .report-card p {
+    font-size: 11px;
+    margin: 3px 0;
+  }
+  .report-card button {
+    padding: 3px;
+    min-height: 30px;
+  }
+}
+#open-board,
+#ready-board,
+#report-awards {
+  color: var(--gold);
+}
+#ready-board {
+  background: transparent;
+  border: 0;
+  font-size: 12px;
+  margin-top: 6px;
+  padding: 5px 10px;
+}
+#board {
+  width: min(95vw, 580px);
+  font-size: 13px;
+}
+#board h3 {
+  font-size: 14px;
+  margin: 18px 0 6px;
+}
+.rank-banner {
+  margin-top: 12px;
+  padding: 14px;
+  background: linear-gradient(105deg, #2b4552, #15232c);
+  border: 1px solid #44616c;
+  border-radius: 10px;
+}
+#rank-name {
+  font-size: 24px;
+  color: var(--gold);
+}
+#rank-next {
+  float: right;
+  color: var(--muted);
+  margin-top: 9px;
+  font-size: 12px;
+}
+.rank-track {
+  height: 5px;
+  background: #0d181d;
+  margin: 8px 0;
+}
+#rank-fill {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+}
+#top-scores {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+}
+.score-row {
+  border-bottom: 1px solid var(--stroke);
+  padding: 5px 0;
+  font-variant-numeric: tabular-nums;
+}
+.score-row:first-child,
+.score-number,
+.chart-key span:last-child {
+  color: var(--gold);
+}
+.chart-key,
+.chart-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  color: var(--blue);
+  font:
+    12px/1.7 ui-monospace,
+    monospace;
+}
+.bars {
+  flex: 1;
+}
+.bars i {
+  height: 4px;
+  display: block;
+  border-radius: 2px;
+}
+.duration-bar {
+  background: var(--blue);
+}
+.score-bar {
+  background: var(--gold);
+  margin-top: 2px;
+}
+.score-number {
+  width: 70px;
+  text-align: right;
+}
+#medals {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+}
+.medal {
+  border: 1px solid var(--stroke);
+  border-radius: 7px;
+  padding: 9px;
+  color: var(--muted);
+}
+.medal small {
+  display: block;
+}
+.earned {
+  border-color: #917642;
+  background: #302d25;
+}
+.earned strong {
+  color: var(--gold);
+}
+#record-note {
+  font-size: 12px;
+  color: var(--muted);
+}
+@media (max-height: 440px), (max-width: 500px) {
+  .launch-card p {
+    display: none;
+  }
+  #ready-board {
+    margin: 0;
+  }
+  #report {
+    font-size: 11px;
+  }
+  #rank-next {
+    float: none;
+    display: block;
+  }
 }

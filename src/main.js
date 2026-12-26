@@ -25,8 +25,8 @@ function launchSortie() {
 function frame(now) {
   const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
   last = now;
-  // The launch preview is static. Leave its buttons and labels untouched.
-  if (game.mode === "ready") {
+  // Static menus keep their DOM intact between button presses.
+  if (["ready", "checkpoint", "over"].includes(game.mode)) {
     requestAnimationFrame(frame);
     return;
   }

@@ -140,3 +140,10 @@
     font-size: 10px;
   }
 }
+/* Keep the canvas in the flexible row when short screens hide the status strip. */
+.fullscreen .viewport {
+  grid-row: 2;
+}
+.fullscreen .mission-row {
+  grid-row: 3;
+}

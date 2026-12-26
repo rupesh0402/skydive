@@ -2,7 +2,7 @@
 let unfairOn = false;
 function toggleUnfair() {
   unfairOn = !unfairOn;
-  if(unfairOn)game.assisted=true;
+  if (unfairOn) game.assisted = true;
   if (!unfairOn) {
     game.powers.hole = null;
     game.powers.freeze = 0;

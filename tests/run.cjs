@@ -153,7 +153,8 @@ test("Difficulty changes incoming damage and wave spacing", () => {
     ["Hard", 72, 8, 10],
   ]) {
     elements["hangar-open"].click();
-    elements.difficulty.value = level;
+    elements["level-" + level].click();
+    assert.equal(elements["level-" + level].attributes["aria-pressed"], "true");
     elements["launch-jet"].click();
     run("damage(20);game.waveTimer=0;updateWaves(.1)");
     assert.equal(run("game.player.health"), hull);
@@ -256,11 +257,17 @@ test("All five aircraft have distinct stats; waves spawn tanks and rotate boss t
   run("game.waveTimer=0;updateWaves(.1)");
   equal("game.wave", 1);
   ok("game.enemies.length>=3&&game.tanks.length===1");
-  run("game.wave=2;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)");
+  run(
+    "game.wave=2;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)",
+  );
   equal("game.boss.type", "citadel");
-  run("game.boss=null;game.wave=5;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)");
+  run(
+    "game.boss=null;game.wave=5;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)",
+  );
   equal("game.boss.type", "talon");
-  run("game.boss=null;game.wave=8;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)");
+  run(
+    "game.boss=null;game.wave=8;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)",
+  );
   equal("game.boss.type", "hydra");
 });
 test("Each boss's three phases and actual escalating patterns; kills scored once", () => {
@@ -399,6 +406,98 @@ test("Optional powers: infinite fuel, auto-repair, rapid fire, turbo, magnet, in
   equal("game.powers.hole", null);
   equal("game.powers.freeze", 0);
   equal("unfairOn", false);
+});
+test("Random waves are reproducible by seed and retries increase supplies", () => {
+  const { run } = createHarness();
+  const order = (seed) =>
+    run(
+      "reset({seed:" +
+        seed +
+        "});game.waveTimer=0;updateWaves(.1);game.enemies.map(e=>e.type).join()",
+    );
+  assert.equal(order(23), order(23));
+  assert.notEqual(order(23), order(10000));
+  run("difficulty='Hard';reset();end('test');retryFlight()");
+  assert.equal(run("dropInterval()"), 10);
+  run("end('test');retryFlight();game.pickupTimer=0;updatePickups(.01)");
+  assert.equal(run("game.pickupTimer"), 8);
+  assert.equal(run("game.pickups.length"), 1);
+});
+test("Auto calls on visible threats, manual calls wait for input and cooldowns", () => {
+  const { run, elements } = createHarness();
+  const threats =
+    "game.tanks=[makeTank(500)];game.enemies=[makeEnemy('fighter',500,100)];updateSupport(.01)";
+  run("reset();" + threats);
+  assert.ok(
+    run(
+      "game.support.wingCooldown===24&&game.support.tankCooldown===23&&game.support.strikeCooldown===18",
+    ),
+  );
+  assert.equal(run("game.projectiles.filter(p=>p.kind==='bomb').length"), 3);
+  elements["support-mode"].click();
+  run("reset();" + threats + ";renderHUD()");
+  assert.equal(run("game.support.wingmen.length+game.projectiles.length"), 0);
+  elements["strike-support"].click();
+  assert.equal(run("callStrike()"), false);
+  run("for(let i=0;i<35;i++){updateCombat(.025);updateProjectiles(.025)}");
+  assert.equal(run("game.tally.tanks"), 1);
+});
+test("Checkpoint pauses, carrier precedes boss, three restores then a new run", () => {
+  const { run, tick, elements } = createHarness();
+  run(
+    "reset({seed:123});game.wave=2;game.points=400;game.waveTimer=0;game.worldTimer=999;game.weather.timer=999",
+  );
+  tick(1.2);
+  assert.equal(run("game.mode"), "checkpoint");
+  const time = run("game.clock");
+  tick(2);
+  assert.equal(run("game.clock"), time);
+  elements.proceed.click();
+  tick(3.1);
+  assert.ok(run("game.carriers.length===1 && !game.boss && game.approach.time>4"));
+  tick(5);
+  assert.equal(run("game.boss.type"), "citadel");
+  for (let i = 2; i >= 0; i--) {
+    run("game.points=5000;end('test');renderHUD()");
+    elements.proceed.click();
+    assert.equal(run("retries"), i);
+    assert.equal(run("game.points"), 400);
+    assert.equal(run("game.clock"), time);
+    assert.ok(
+      run("game.mode==='playing' && !game.boss && game.approach.time===8 && game.shield>0"),
+    );
+    run("game.approach.time=1");
+  }
+  run("end('test');renderHUD()");
+  elements.start.click();
+  assert.ok(run("game.mode==='playing' && game.wave===0 && game.points===0 && retries===3"));
+});
+test("Death statistics, medals, rank and bounded chart history survive a reload", () => {
+  let stored;
+  const storage = {
+    getItem: () => stored,
+    setItem: (key, value) => {
+      stored = value;
+    },
+  };
+  const { run, elements } = createHarness(storage);
+  run(
+    "reset();hitEnemy(makeTank(300),10);hitEnemy(makeEnemy('fighter'),10);game.boss=makeBoss(0);hitEnemy(game.boss,100);game.clock=183;game.points=31000;end('test');renderHUD()",
+  );
+  assert.match(elements["report-tally"].textContent, /1 aircraft · 1 tank · 1 boss/);
+  assert.match(elements["report-awards"].textContent, /Giant slayer/);
+  for (let i = 0; i < 10; i++) run("reset();game.points=" + i + ";end('test')");
+  const h = createHarness(storage);
+  assert.ok(
+    h.run(
+      "pilotRank()==='Marshal' && career.best.length===5 && career.recent.length===8 && career.longest===183 && career.earned.includes('Endurance')",
+    ),
+  );
+  h.elements["ready-board"].click();
+  assert.ok(h.elements.board.open);
+  assert.equal(h.elements["time-chart"].children.length, 8);
+  h.elements["close-board"].click();
+  assert.equal(h.elements.board.open, false);
 });
 test("Long deterministic simulation with real rendering and no NaN state", () => {
   reset();

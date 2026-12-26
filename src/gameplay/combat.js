@@ -71,10 +71,10 @@ function updateWaves(dt) {
   if (game.boss) return;
   game.waveTimer -= dt;
   if (game.waveTimer > 0) return;
-  if((game.wave+1)%3===0){
+  if ((game.wave + 1) % 3 === 0) {
     approachBoss(dt);
-    if(game.approach.time>0)return;
-    game.approach=null;
+    if (game.approach.time > 0) return;
+    game.approach = null;
   }
   game.wave++;
   game.waveTimer = (11 + random(0, 2)) * game.level.interval;
@@ -90,8 +90,8 @@ function updateWaves(dt) {
   const count = 3 + Math.min(3, Math.floor(game.wave / 2));
   for (let i = 0; i < count; i++) {
     // Draw without replacement to mix silhouettes within each wave.
-    if(!roster.length)roster.push(...Object.keys(AIR_TYPES));
-    const [type]=roster.splice(Math.floor(random(0,roster.length)),1);
+    if (!roster.length) roster.push(...Object.keys(AIR_TYPES));
+    const [type] = roster.splice(Math.floor(random(0, roster.length)), 1);
     game.enemies.push(makeEnemy(type, W + 45 + i * 125, random(75, 320)));
   }
   game.tanks.push(makeTank(W + 250));
@@ -290,7 +290,7 @@ function hitEnemy(target, amount) {
     target.dead = true;
     const boss = target === game.boss;
     burst(target.x, target.y, boss ? "#ffbf65" : "#e9965f", boss ? 38 : 16);
-    game.tally[boss?"bosses":target.type?"jets":"tanks"]++;
+    game.tally[boss ? "bosses" : target.type ? "jets" : "tanks"]++;
     awardKill(boss ? 2000 : target.type ? 100 : 175);
     if (boss) {
       const name = target.name;
@@ -395,17 +395,20 @@ function nearest(origin, units, range = Infinity) {
   }
   return target;
 }
-function callStrike(){
-  const s=game.support;
-  if(game.mode!=="playing" || s.strikeCooldown>0)return false;
-  const target=nearest(game.player,game.tanks)||nearest(game.player,[...game.enemies,...(game.boss?[game.boss]:[])]);
-  if(!target){notify("Airstrike ready · waiting for a target");return false;}
-  // Lead moving armor by the time it takes a bomb to reach the deck.
-  const x=target.type?target.x:Math.max(20,target.x-85);
-  for(const offset of [-96,0,96]){
-    projectile(x+offset,0,0,500,"friendly",{kind:"bomb",radius:6,damage:6});
+function callStrike() {
+  const s = game.support;
+  if (game.mode !== "playing" || s.strikeCooldown > 0) return false;
+  const target = nearest(game.player, game.tanks);
+  if (!target) {
+    notify("Airstrike ready · waiting for ground armor");
+    return false;
   }
-  s.strikeCooldown=18;
+  // Lead moving armor by the time it takes a bomb to reach the deck.
+  const x = Math.max(20, target.x - 85);
+  for (const offset of [-96, 0, 96]) {
+    projectile(x + offset, 0, 0, 500, "friendly", { kind: "bomb", radius: 6, damage: 6 });
+  }
+  s.strikeCooldown = 18;
   notify("Airstrike inbound");
   tone(320);
   return true;
@@ -413,14 +416,14 @@ function callStrike(){
 function updateSupport(dt) {
   const s = game.support,
     p = game.player;
-  s.strikeCooldown=Math.max(0,s.strikeCooldown-dt);
+  s.strikeCooldown = Math.max(0, s.strikeCooldown - dt);
   s.tankCooldown = Math.max(0, s.tankCooldown - dt);
   s.wingCooldown = Math.max(0, s.wingCooldown - dt);
   const air = [...game.enemies, ...(game.boss ? [game.boss] : [])];
-  if(autoSupport){
-    if(!s.wingCooldown && nearest(p,air))callWingman();
-    if(!s.tankCooldown && nearest(p,game.tanks))callTank();
-    if(!s.strikeCooldown && nearest(p,game.tanks))callStrike();
+  if (autoSupport) {
+    if (!s.wingCooldown && nearest(p, air)) callWingman();
+    if (!s.tankCooldown && nearest(p, game.tanks)) callTank();
+    if (!s.strikeCooldown && nearest(p, game.tanks)) callStrike();
   }
   for (const t of s.friendlyTanks) {
     if (t.dead) continue;

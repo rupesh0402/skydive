@@ -92,7 +92,7 @@ class Element {
     return s.split(",").some((t) => t.trim() === this.tag);
   }
 }
-function createHarness() {
+function createHarness(localStorage) {
   const elements = {};
   for (const m of html.matchAll(/<([\w-]+)[^>]*?\bid="([^"]+)"[^>]*>/g)) {
     const [, tag, id] = m;
@@ -124,6 +124,7 @@ function createHarness() {
     },
     Uint8ClampedArray,
     structuredClone,
+    localStorage,
   });
   for (const file of scripts)
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), "utf8"), ctx, { filename: file });

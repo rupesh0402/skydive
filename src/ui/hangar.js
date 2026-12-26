@@ -20,15 +20,17 @@ function initHangar() {
     drawJet(preview, plane, 180, 90, -0.08, 4.3);
   }
   function selectLevel(name) {
-    el("difficulty").value=name;
-    for(const key of Object.keys(difficulties)) el("level-"+key).setAttribute("aria-pressed",String(key===name));
-    el("level-detail").textContent={
-      Easy:"40% less damage · 35% more time between waves",
-      Normal:"Standard damage · Waves every 11–13 seconds",
-      Hard:"40% more damage · 25% less time between waves"
+    el("difficulty").value = name;
+    for (const key of Object.keys(difficulties))
+      el("level-" + key).setAttribute("aria-pressed", String(key === name));
+    el("level-detail").textContent = {
+      Easy: "40% less damage · 35% more time between waves",
+      Normal: "Standard damage · Waves every 11–13 seconds",
+      Hard: "40% more damage · 25% less time between waves",
     }[name];
   }
-  for(const name of Object.keys(difficulties)) el("level-"+name).addEventListener("click",()=>selectLevel(name));
+  for (const name of Object.keys(difficulties))
+    el("level-" + name).addEventListener("click", () => selectLevel(name));
   function openHangar() {
     if (game.mode === "playing") togglePause();
     index = selectedPlane;

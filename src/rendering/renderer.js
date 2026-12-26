@@ -662,23 +662,31 @@ function drawPowers() {
   circle(ctx, hole.x, hole.y, 48, null, "#98e9eb", 2);
   ctx.restore();
 }
-function drawOverlay(){
-  if(game.approach){
-    const a=game.approach;
-    const name=BOSS_TYPES[Math.floor(game.wave/3)%BOSS_TYPES.length].name;
-    if(a.time>6){
-      const x=1000-(9-a.time)*340;
-      drawAircraft(x,105,"bomber","#70efd6",true,1.25);
-      label("CHECKPOINT",x,75,11,"#edffff","center","800");
+function drawOverlay() {
+  if (game.approach) {
+    const a = game.approach;
+    const name = BOSS_TYPES[Math.floor(game.wave / 3) % BOSS_TYPES.length].name;
+    if (a.time > 6) {
+      const x = a.time > 8 ? 965 - (9 - a.time) * 825 : 140 - (8 - a.time) * 115;
+      drawAircraft(x, 105, "bomber", "#70efd6", true, 1.25);
+      label("CHECKPOINT", x, 75, 11, "#edffff", "center", "800");
     }
-    roundRect(260,12,380,40,7,"#241e23ef","#ef9068");
-    label("BOSS INCOMING  ·  "+name+"  ·  "+Math.ceil(a.time)+"s",450,37,16,"#ffd59c","center","850");
+    roundRect(260, 12, 380, 40, 7, "#241e23ef", "#ef9068");
+    label(
+      "BOSS INCOMING  ·  " + name + "  ·  " + Math.ceil(a.time) + "s",
+      450,
+      37,
+      16,
+      "#ffd59c",
+      "center",
+      "850",
+    );
   }
-  if(game.mode!=="paused")return;
-  rect(ctx,0,0,W,H,"#0b1b2585");
-  roundRect(230,185,440,130,12,"#14282fe8","#8ea49f");
-  label("SORTIE PAUSED",450,240,30,"#f4e8cf","center","850");
-  label("Select Resume or press P.",450,278,16,"#d5e2d7","center");
+  if (game.mode !== "paused") return;
+  rect(ctx, 0, 0, W, H, "#0b1b2585");
+  roundRect(230, 185, 440, 130, 12, "#14282fe8", "#8ea49f");
+  label("SORTIE PAUSED", 450, 240, 30, "#f4e8cf", "center", "850");
+  label("Select Resume or press P.", 450, 278, 16, "#d5e2d7", "center");
 }
 function draw() {
   background();

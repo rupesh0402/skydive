@@ -9,8 +9,8 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const lerp = (a, b, t) => a + (b - a) * t;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const game = {};
-const losses = { Easy:0, Normal:0, Hard:0 };
-let autoSupport=true;
+const losses = { Easy: 0, Normal: 0, Hard: 0 };
+let autoSupport = true;
 const input = {
   arrows: new Set(),
   keyboard: false,
@@ -27,7 +27,7 @@ function seededRandom(seed) {
     n = (n * 1664525 + 1013904223) >>> 0;
     return n / 4294967296;
   };
-  next.state=()=>n;
+  next.state = () => n;
   return next;
 }
 function random(min = 0, max = 1) {
@@ -40,7 +40,9 @@ function choose(items) {
 function reset({ seed = Date.now(), mode = "playing" } = {}) {
   Object.assign(game, {
     mode,
-    assisted:unfairOn,awards:[],placing:0,
+    assisted: unfairOn,
+    awards: [],
+    placing: 0,
     plane: fleet[selectedPlane],
     level: difficulties[difficulty],
     reason: "",
@@ -64,8 +66,8 @@ function reset({ seed = Date.now(), mode = "playing" } = {}) {
     tanks: [],
     projectiles: [],
     boss: null,
-    approach:null,
-    tally:{jets:0,tanks:0,bosses:0},
+    approach: null,
+    tally: { jets: 0, tanks: 0, bosses: 0 },
     wave: 0,
     waveTimer: 1.6,
     kills: 0,
@@ -74,7 +76,7 @@ function reset({ seed = Date.now(), mode = "playing" } = {}) {
     comboTime: 0,
     objective: 4,
     pickups: [],
-    pickupTimer: Math.min(10,dropInterval()),
+    pickupTimer: Math.min(10, dropInterval()),
     shield: 0,
     rapid: 0,
     particles: [],
@@ -83,7 +85,13 @@ function reset({ seed = Date.now(), mode = "playing" } = {}) {
     worldTimer: 0.65,
     worldSequence: 0,
     id: 0,
-    support: { strikeCooldown:0, tankCooldown: 0, wingCooldown: 0, friendlyTanks: [], wingmen: [] },
+    support: {
+      strikeCooldown: 0,
+      tankCooldown: 0,
+      wingCooldown: 0,
+      friendlyTanks: [],
+      wingmen: [],
+    },
     rescue: {
       state: "waiting",
       next: 7,
@@ -101,9 +109,9 @@ function reset({ seed = Date.now(), mode = "playing" } = {}) {
   input.x = game.player.x;
   input.y = game.player.y;
   input.active = input.fire = input.turbo = false;
-  retries=3;
-  checkpoint=null;
-  if(mode==="playing")saveCheckpoint();
+  retries = 3;
+  checkpoint = null;
+  if (mode === "playing") saveCheckpoint();
 }
 function notify(text, seconds = 3.5) {
   game.notice = text;
@@ -232,7 +240,7 @@ function update(dt) {
     collideWorld();
     if (game.mode !== "playing") break;
     updateWaves(step);
-    if(game.mode!=="playing")break;
+    if (game.mode !== "playing") break;
     updateCombat(step);
     if (game.mode !== "playing") break;
     updateSupport(step);

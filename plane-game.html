@@ -7,7 +7,7 @@
     <title>Skyline Flight — Combat Command</title>
     <link rel="stylesheet" href="styles/styles.css" />
     <link rel="stylesheet" href="styles/fullscreen.css" />
-  <link rel="stylesheet" href="styles/mission.css" />
+    <link rel="stylesheet" href="styles/mission.css" />
   </head>
   <body id="app">
     <main class="command">
@@ -24,7 +24,9 @@
             Fullscreen
           </button>
           <button id="hangar-open" class="secondary">Hangar</button>
-          <button id="open-board" aria-label="Achievement board" title="Achievement board">★</button>
+          <button id="open-board" aria-label="Achievement board" title="Achievement board">
+            ★
+          </button>
           <button id="design-open" class="secondary">Designer</button>
           <button id="pause" class="secondary" disabled>Pause</button>
           <button id="start" class="primary">Start sortie <span>↗</span></button>
@@ -60,16 +62,20 @@
             aria-label="Side-scrolling air combat battlefield. Use arrow keys or touch to fly. Hold primary click or Space to fire."
           ></canvas>
           <section id="report" hidden aria-label="Flight report">
-<div class="report-card">
-<div id="report-kicker"></div>
-<h2 id="report-title"></h2>
-<div id="report-score"></div>
-<p id="report-tally"></p>
-<div id="report-awards"></div>
-<p id="report-lives"></p>
-<div class="launch-actions"><button id="report-board">Achievements</button><button class="primary" id="proceed">Continue</button></div>
-</div></section>
-<section id="ready-menu" aria-label="Launch options">
+            <div class="report-card">
+              <div id="report-kicker"></div>
+              <h2 id="report-title"></h2>
+              <div id="report-score"></div>
+              <p id="report-tally"></p>
+              <div id="report-awards"></div>
+              <p id="report-lives"></p>
+              <div class="launch-actions">
+                <button id="report-board">Achievements</button
+                ><button class="primary" id="proceed">Continue</button>
+              </div>
+            </div>
+          </section>
+          <section id="ready-menu" aria-label="Launch options">
             <div class="launch-card">
               <h2>Take command</h2>
               <p>Arrow keys or touch to fly · Space to fire</p>
@@ -108,10 +114,14 @@
         <div class="control-group">
           <span class="eyebrow">TACTICAL SUPPORT</span>
           <div class="button-row">
-            <button id="support-mode" aria-pressed="true" class="action support">Auto support</button>
-<span id="support-timers"></span>
-<button id="strike-support" class="action support">Airstrike <kbd>A</kbd><small id="strike-status"></small></button>
-<button id="tank-support" class="action support">
+            <button id="support-mode" aria-pressed="true" class="action support">
+              Auto support
+            </button>
+            <span id="support-timers"></span>
+            <button id="strike-support" class="action support">
+              Airstrike <kbd>A</kbd><small id="strike-status"></small>
+            </button>
+            <button id="tank-support" class="action support">
               Tank support <kbd>T</kbd><small id="tank-status">Ready</small>
             </button>
             <button id="wing-support" class="action support">
@@ -145,17 +155,24 @@
       </footer>
     </main>
     <dialog id="board" aria-labelledby="board-title">
-<div class="dialog-head"><h2 id="board-title">Achievement board</h2><button id="close-board" aria-label="Close achievement board">✕</button></div>
-<div class="rank-banner"><strong id="rank-name"></strong><span id="rank-next"></span>
-<div class="rank-track"><i id="rank-fill"></i></div>
-<div id="personal-best"></div></div>
-<h3>High scores</h3><ol id="top-scores"></ol>
-<h3>Recent flights · oldest first</h3>
-<div class="chart-key"><span>Flight time</span><span>Score</span></div>
-<div id="time-chart"></div>
-<h3>Medals · single flight</h3><div id="medals"></div>
-<p id="record-note"></p>
-</dialog>
+      <div class="dialog-head">
+        <h2 id="board-title">Achievement board</h2>
+        <button id="close-board" aria-label="Close achievement board">✕</button>
+      </div>
+      <div class="rank-banner">
+        <strong id="rank-name"></strong><span id="rank-next"></span>
+        <div class="rank-track"><i id="rank-fill"></i></div>
+        <div id="personal-best"></div>
+      </div>
+      <h3>High scores</h3>
+      <ol id="top-scores"></ol>
+      <h3>Recent flights · oldest first</h3>
+      <div class="chart-key"><span>Flight time</span><span>Score</span></div>
+      <div id="time-chart"></div>
+      <h3>Medals · single flight</h3>
+      <div id="medals"></div>
+      <p id="record-note"></p>
+    </dialog>
     <dialog id="hangar" aria-labelledby="hangar-title">
       <div class="dialog-head">
         <h2 id="hangar-title">Aircraft hangar</h2>
@@ -172,16 +189,22 @@
         <p id="plane-stats"></p>
       </div>
       <fieldset class="levels">
-<legend>Difficulty</legend>
-<input id="difficulty" type="hidden" value="Normal">
-<div class="level-row">
-<button id="level-Easy" aria-pressed="false"><span aria-hidden="true">❯</span>Easy<small>Training</small></button>
-<button id="level-Normal" aria-pressed="true"><span aria-hidden="true">❯❯</span>Normal<small>Patrol</small></button>
-<button id="level-Hard" aria-pressed="false"><span aria-hidden="true">❯❯❯</span>Hard<small>Elite</small></button>
-</div>
-<p id="level-detail" aria-live="polite"></p>
-</fieldset>
-<button id="launch-jet" class="primary">Start new sortie ↗</button>
+        <legend>Difficulty</legend>
+        <input id="difficulty" type="hidden" value="Normal" />
+        <div class="level-row">
+          <button id="level-Easy" aria-pressed="false">
+            <span aria-hidden="true">❯</span>Easy<small>Training</small>
+          </button>
+          <button id="level-Normal" aria-pressed="true">
+            <span aria-hidden="true">❯❯</span>Normal<small>Patrol</small>
+          </button>
+          <button id="level-Hard" aria-pressed="false">
+            <span aria-hidden="true">❯❯❯</span>Hard<small>Elite</small>
+          </button>
+        </div>
+        <p id="level-detail" aria-live="polite"></p>
+      </fieldset>
+      <button id="launch-jet" class="primary">Start new sortie ↗</button>
     </dialog>
     <dialog id="design-panel" aria-labelledby="design-title">
       <div class="dialog-head">

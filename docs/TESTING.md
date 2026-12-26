@@ -1,8 +1,8 @@
 # Testing Skyline Flight
 
-Run `node tests/run.cjs` from the project root. The 20 tests run offline with a DOM and Canvas stub. If installed, `@napi-rs/canvas` enables real drawing and sketch pixel checks. The final output reports which mode ran.
+Run `node tests/run.cjs` from the project root. The 24 tests run offline with a DOM and Canvas stub. If installed, `@napi-rs/canvas` enables real drawing and sketch pixel checks. The final output reports which mode ran.
 
-The suite checks fullscreen events, keyboard and touch movement, hangar selection, difficulty, weapons, the designer, terrain, carriers, enemy waves, bosses, support, rescues, weather, pickups, unfair powers and a seeded 180-second flight.
+The suite checks fullscreen events, keyboard and touch movement, hangar selection, difficulty, weapons, the designer, terrain, carriers, enemy waves, bosses, support, rescues, weather, pickups, unfair powers, seeded enemy order, support modes, adaptive drops, retry limits, saved scores and a seeded 180-second flight.
 
 ## Browser checks
 
@@ -11,3 +11,8 @@ The suite checks fullscreen events, keyboard and touch movement, hangar selectio
 - Press M, check that the canvas fits and exit with Esc. Try touch steering and swipe across the support buttons on a narrow landscape screen.
 - Draw a custom aircraft and mark two guns. Switch to a preset and return to Designer to verify the sketch survives.
 - Compare Easy and Hard with the same aircraft. Check sound and difficulty during a boss fight.
+
+- Compare Auto and Manual support with a tank in view. Press A twice and confirm the second strike waits for the cooldown.
+- Reach a checkpoint and wait. The clock should stop. Continue, watch for the repair carrier and defeat the boss.
+- Die four times without choosing a new sortie. Confirm that the first three retries restore progress and the fourth starts over.
+- Open ★ and check the score and time chart. Reload in the same browser and confirm saved medals remain if storage is enabled.

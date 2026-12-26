@@ -26,13 +26,13 @@ function initControls() {
   };
   function start() {
     clear();
-    if(game.mode==="checkpoint")continueFlight();
-    else if(game.mode==="over")retryFlight();
+    if (game.mode === "checkpoint") continueFlight();
+    else if (game.mode === "over") retryFlight();
     else return launchSortie();
     draw();
     renderHUD();
   }
-  byId("proceed").addEventListener("click",start);
+  byId("proceed").addEventListener("click", start);
   byId("ready-start").addEventListener("click", start);
   byId("start").addEventListener("click", start);
   byId("pause").addEventListener("click", () => {
@@ -40,11 +40,17 @@ function initControls() {
     togglePause();
   });
   byId("bomb").addEventListener("click", dropBomb);
-  byId("support-mode").addEventListener("click",()=>{autoSupport=!autoSupport;renderHUD();});
-  byId("strike-support").addEventListener("click",callStrike);
+  byId("support-mode").addEventListener("click", () => {
+    autoSupport = !autoSupport;
+    renderHUD();
+  });
+  byId("strike-support").addEventListener("click", callStrike);
   byId("tank-support").addEventListener("click", callTank);
   byId("wing-support").addEventListener("click", callWingman);
-  byId("unfair-toggle").addEventListener("click", toggleUnfair);
+  byId("unfair-toggle").addEventListener("click", () => {
+    toggleUnfair();
+    renderHUD();
+  });
   byId("black-hole").addEventListener("click", fireHole);
   byId("freeze").addEventListener("click", freezeBoss);
   canvas.addEventListener("pointermove", (e) => {
@@ -87,7 +93,8 @@ function initControls() {
   hold("turbo", (v) => (buttonTurbo = v));
   addEventListener("keydown", (e) => {
     if (
-      designPanel.open || byId("board").open ||
+      designPanel.open ||
+      byId("board").open ||
       byId("hangar").open ||
       e.target?.matches?.("input, textarea, select") ||
       e.ctrlKey ||
@@ -131,7 +138,7 @@ function initControls() {
       KeyM: toggleFullscreen,
       KeyP: pause,
       KeyQ: dropBomb,
-      KeyA:callStrike,
+      KeyA: callStrike,
       KeyT: callTank,
       KeyG: callWingman,
       KeyB: fireHole,

@@ -12,9 +12,9 @@ function awardKill(base = 100) {
   }
 }
 // Extra supplies arrive faster after losses, especially on Hard.
-function dropInterval(){
-  const reduction={Easy:1,Normal:1.5,Hard:2};
-  return Math.max(4,12-losses[difficulty]*reduction[difficulty]);
+function dropInterval() {
+  const reduction = { Easy: 1, Normal: 1.5, Hard: 2 };
+  return Math.max(4, 12 - losses[difficulty] * reduction[difficulty]);
 }
 function updatePickups(dt) {
   game.pickupTimer -= dt;
