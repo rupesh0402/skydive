@@ -4,6 +4,10 @@ const W = 900,
   H = 500,
   GROUND = 460,
   SPEED = 120;
+// Display scale affects muzzle positions, never flight speed or collision tolerance.
+function jetScale() {
+  return mobileFlight() ? 1.48 : 1.18;
+}
 const LAND_Y = 403;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -64,6 +68,7 @@ function reset({ seed = Date.now(), mode = "playing" } = {}) {
     carriers: [],
     enemies: [],
     tanks: [],
+    troops: [],
     projectiles: [],
     boss: null,
     approach: null,
@@ -76,6 +81,9 @@ function reset({ seed = Date.now(), mode = "playing" } = {}) {
     comboTime: 0,
     objective: 4,
     pickups: [],
+    gate: null,
+    gateTimer: 4,
+    gates: 0,
     pickupTimer: Math.min(10, dropInterval()),
     shield: 0,
     rapid: 0,
@@ -244,10 +252,12 @@ function update(dt) {
     updateCombat(step);
     if (game.mode !== "playing") break;
     updateSupport(step);
+    updateSquad(step);
     updatePowers(step);
     updateProjectiles(step);
     if (game.mode !== "playing") break;
     updatePickups(step);
+    updateGates(step);
     updateRescue(step);
     updateEffects(step);
     cleanCombat();

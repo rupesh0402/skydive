@@ -1,6 +1,7 @@
 // Project simulation state onto the instruments.
 const el = (id) => document.getElementById(id);
 function renderHUD() {
+  if (mobileFlight()) renderRadar();
   el("ready-menu").hidden = game.mode !== "ready";
   el("loadout").textContent = (usingSketch() ? "Custom" : game.plane.name) + " · " + difficulty;
   const p = game.player,
@@ -115,9 +116,11 @@ function showReport() {
     t.bosses +
     (t.bosses === 1 ? " boss · " : " bosses · ") +
     game.rescue.rescued +
-    " rescued";
+    " rescued · " +
+    game.gates +
+    (game.gates === 1 ? " ring" : " rings");
   el("report-lives").textContent = stopped
-    ? "Carrier in 3s · Land to repair · " + retries + " retries left"
+    ? "Vikrant inbound · Land to repair · " + retries + " retries left"
     : retries
       ? "Return to " +
         (checkpoint.state.wave ? "wave " + (checkpoint.state.wave + 1) : "launch") +

@@ -3,6 +3,7 @@ initHangar();
 initFullscreen();
 initDesigner();
 initControls();
+initStick();
 reset({ mode: "ready", seed: 2026 });
 // A genuine battlefield preview rather than a blank launch screen.
 game.buildings.push(
@@ -17,6 +18,7 @@ let last = 0,
   hudTimer = 0;
 // All launch buttons dismiss the menu and refresh instruments in the same click.
 function launchSortie() {
+  if (mobileFlight() && !fullscreenActive()) toggleFullscreen();
   reset();
   draw();
   renderHUD();

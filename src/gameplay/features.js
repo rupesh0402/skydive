@@ -231,3 +231,23 @@ function updateEffects(dt) {
   }
   game.particles = game.particles.filter((p) => p.life > 0);
 }
+
+// Optional precision challenge. The gate stays above the tallest obstacles.
+function updateGates(dt) {
+  if (!game.gate && !game.boss && !game.approach && (game.gateTimer -= dt) <= 0) {
+    game.gate = { x: W + 50, y: 115 + ((game.wave * 53) % 112) };
+    game.gateTimer = 15;
+  }
+  const g = game.gate;
+  if (!g) return;
+  g.x -= 155 * dt;
+  if (dist(g, game.player) < 32) {
+    game.points += 350;
+    game.gates++;
+    game.player.fuel = Math.min(100, game.player.fuel + 15);
+    burst(g.x, g.y, "#ffd94a", 20);
+    game.gate = null;
+    tone(940);
+    notify("Precision gate · +350 pts · +15 fuel");
+  } else if (g.x < -50) game.gate = null;
+}

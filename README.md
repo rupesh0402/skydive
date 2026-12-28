@@ -23,7 +23,7 @@ An offline, side-scrolling air-combat game. Fly through shifting weather, defend
 
 ## Play locally
 
-Open [`plane-game.html`](plane-game.html) in a modern desktop browser. Choose **Start sortie** for Sunstrike on Normal, or visit the **Hangar** to change aircraft and difficulty. The **Designer** lets you sketch your own plane.
+Open [`plane-game.html`](plane-game.html) in a modern browser. Choose **Start sortie** for Sunstrike on Normal, or visit the **Hangar** to change aircraft and difficulty. The **Designer** lets you sketch your own plane.
 
 To publish the game on GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The included workflow deploys on pushes to `main`. Once Pages is enabled and the first deployment completes, use the **Play online** link above.
 
@@ -31,7 +31,7 @@ To publish the game on GitHub Pages, set **Settings → Pages → Build and depl
 
 | Input | Action |
 | --- | --- |
-| Arrow keys or drag | Fly |
+| Arrow keys, thumbstick or drag | Fly |
 | Hold **Space**, left click, touch, or **Fire** | Shoot |
 | **Q** or right click | Ground strike |
 | **A** | Airstrike |
@@ -41,6 +41,20 @@ To publish the game on GitHub Pages, set **Settings → Pages → Build and depl
 | **M** | Toggle fullscreen |
 | **Esc** | Exit fullscreen, or pause/resume |
 | **Enter** | Start, continue, or retry |
+
+### Playing on a phone
+
+Launching a sortie requests fullscreen and landscape orientation on supported touch devices. If the browser blocks fullscreen, the cockpit fills the available browser area. Rotate the phone for the widest flight view. Use the thumbstick and hold **Fire** with your other thumb, or drag directly on the battlefield to steer and shoot. The stick shares the keyboard's eight movement directions and stops when released. Tall portrait screens also show a route readout and radar.
+
+### World tour
+
+Fly past the Eiffel Tower, Great Wall, Taj Mahal, Petra, Colosseum, Machu Picchu, Chichén Itzá and Christ the Redeemer. These landmarks are distant scenery. The foreground buildings, including the radar station and glass hotel, are obstacles.
+
+- Pass through a gold ring for 350 points and up to 15 fuel. Collect three in one sortie to earn the **Precision pilot** medal.
+- Watch for Wasp pursuit drones, Hornet helicopters with three-shot volleys and Specter fighters that accelerate in bursts.
+- Green parachutes identify allied soldiers. They descend in pairs on the wave before a boss and cover you for up to nine seconds. Gold SOS parachutes mark survivors.
+- A wingman stays for nine seconds and a tank for up to ten. Auto support calls them back only after their cooldowns expire and a target appears. Manual support uses A, T and G.
+- **INS Vikrant** sails in during the countdown, holds station for ten seconds and fires guided rounds at the boss. Land on its deck for fuel and repairs before it sails out.
 
 ### A few tips before takeoff
 
@@ -88,3 +102,8 @@ See the [testing guide](docs/TESTING.md) for coverage and manual checks.
 3. Browse `src/gameplay/` for the world, combat, rescue, weather, checkpoints, and optional powers.
 4. See [`src/core/fleet.js`](src/core/fleet.js) to add an aircraft. Copy an entry, give it a name and color, then tune its stats and outline.
 5. Explore `src/rendering/` for the battlefield and aircraft art, `src/ui/` for the cockpit and dialogs, and `styles/` for presentation.
+
+
+### Extending the tour
+
+Add a stop to the list in [tour.js](src/rendering/tour.js). Its drawing function uses the landmark’s base as the origin. Negative y coordinates rise into the sky. To add an obstacle, pair a size and collision boxes with a drawing in [world.js](src/gameplay/world.js). Keep changes to ally behavior in [reinforcements.js](src/gameplay/reinforcements.js) and drawing in [units.js](src/rendering/units.js).

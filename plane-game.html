@@ -2,12 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#101e25" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <title>Skyline Flight — Combat Command</title>
     <link rel="stylesheet" href="styles/styles.css" />
     <link rel="stylesheet" href="styles/fullscreen.css" />
     <link rel="stylesheet" href="styles/mission.css" />
+    <link rel="stylesheet" href="styles/touch.css" />
   </head>
   <body id="app">
     <main class="command">
@@ -55,12 +58,22 @@
           <span id="flight-status">Standby</span>
         </div>
         <div class="viewport">
+          <div id="route-readout"><small>WORLD TOUR</small><strong id="route-stop"></strong></div>
           <canvas
             id="sky"
             width="900"
             height="500"
             aria-label="Side-scrolling air combat battlefield. Use arrow keys or touch to fly. Hold primary click or Space to fire."
           ></canvas>
+          <div id="radar-panel">
+            <div><small>RADAR</small><span id="radar-count"></span></div>
+            <canvas
+              id="radar"
+              width="300"
+              height="48"
+              aria-label="Nearby aircraft and carriers"
+            ></canvas>
+          </div>
           <section id="report" hidden aria-label="Flight report">
             <div class="report-card">
               <div id="report-kicker"></div>
@@ -141,6 +154,9 @@
           </div>
         </div>
       </section>
+      <div id="stick" role="group" aria-label="Flight stick. Drag to steer.">
+        <span id="knob"></span>
+      </div>
       <footer class="flight-manual">
         <p>
           <strong>Fly:</strong> Use arrow keys or drag on touch. <strong>Fire:</strong> Hold left
@@ -247,13 +263,17 @@
     <script src="src/core/career.js"></script>
     <script src="src/core/game.js"></script>
     <script src="src/gameplay/checkpoints.js"></script>
+    <script src="src/gameplay/reinforcements.js"></script>
     <script src="src/gameplay/world.js"></script>
     <script src="src/gameplay/combat.js"></script>
     <script src="src/gameplay/features.js"></script>
     <script src="src/gameplay/unfair.js"></script>
     <script src="src/ui/designer.js"></script>
+    <script src="src/ui/touch.js"></script>
     <script src="src/ui/controls.js"></script>
     <script src="src/rendering/jet.js"></script>
+    <script src="src/rendering/tour.js"></script>
+    <script src="src/rendering/units.js"></script>
     <script src="src/rendering/renderer.js"></script>
     <script src="src/ui/hud.js"></script>
     <script src="src/ui/fullscreen.js"></script>

@@ -222,10 +222,10 @@ test("Real sketch drawing, designer controls and manual marker events (canvas if
   equal("manualGuns.length", 0);
   equal("game.mode", "playing");
 });
-test("Five building styles, stable art, terrain collision and ground crash", () => {
+test("Seven building styles, stable art, terrain collision and ground crash", () => {
   reset();
   run("game.buildings=BUILDING_TYPES.map((type,i)=>makeBuilding(type,i*160));");
-  equal("new Set(game.buildings.map(b=>b.type)).size", 5);
+  equal("new Set(game.buildings.map(b=>b.type)).size", 7);
   const before = run("JSON.stringify(game.buildings)");
   run("draw();draw()");
   equal("JSON.stringify(game.buildings)", before);
@@ -251,9 +251,9 @@ test("Carrier landing, fuel/repair, deck travel, takeoff; no instant fuel refill
   equal("game.player.dock", null);
   ok("game.player.y<LAND_Y");
 });
-test("All five aircraft have distinct stats; waves spawn tanks and rotate boss types", () => {
+test("All eight aircraft have distinct stats; waves spawn tanks and rotate boss types", () => {
   reset();
-  equal("Object.keys(AIR_TYPES).length", 5);
+  equal("Object.keys(AIR_TYPES).length", 8);
   run("game.waveTimer=0;updateWaves(.1)");
   equal("game.wave", 1);
   ok("game.enemies.length>=3&&game.tanks.length===1");
@@ -498,6 +498,87 @@ test("Death statistics, medals, rank and bounded chart history survive a reload"
   assert.equal(h.elements["time-chart"].children.length, 8);
   h.elements["close-board"].click();
   assert.equal(h.elements.board.open, false);
+});
+test("Thumbstick shares arrow speed, supports simultaneous fire and stops on release", () => {
+  const { elements, run, tick } = createHarness();
+  const stick = elements.stick;
+  stick.bounds = { left: 0, top: 0, width: 100, height: 100 };
+  elements.start.click();
+  stick.emit("pointerdown", { clientX: 99, clientY: 50 });
+  elements.fire.emit("pointerdown", { pointerId: 2 });
+  tick(0.2);
+  assert.ok(run("Math.abs(game.player.x-219)<.01 && game.projectiles.length>0"));
+  stick.emit("pointercancel");
+  elements.fire.emit("pointerup", { pointerId: 2 });
+  tick(0.2);
+  assert.ok(run("Math.abs(game.player.x-219)<.01 && !input.fire"));
+});
+test("Natural boss approach leaves existing terrain intact and only one deck on screen", () => {
+  const { run } = createHarness();
+  run(`for(const level of ["Easy","Normal","Hard"]){
+    difficulty=level;
+    for(let seed=1;seed<=24;seed++){
+      reset({seed});
+      for(let i=0;i<2100&&!game.boss;i++){
+        if(game.mode==="checkpoint")continueFlight();
+        const prior=game.buildings.slice();
+        updateWorld(.025);updateWaves(.025);
+        if(prior.some(b=>b.x+b.w>-60&&!game.buildings.includes(b)))throw Error("Terrain vanished");
+        if(game.carriers.length>1)throw Error("Duplicate carrier");
+        if(game.carriers.some(c=>game.buildings.some(b=>b.x<c.x+c.w && b.x+b.w>c.x)))throw Error("Deck overlap");
+      }
+      if(!game.boss||!game.carriers[0]?.vikrant)throw Error("Missing flagship");
+    }
+  }`);
+});
+test("INS Vikrant fires during the boss fight, then departs", () => {
+  const { run } = createHarness();
+  run(
+    "reset();deployVikrant();game.carriers[0].x=160;game.boss=makeBoss(0,3);game.boss.x=715;for(let i=0;i<120;i++)updateWorld(.025)",
+  );
+  assert.ok(run("game.projectiles.some(s=>s.kind==='support') && game.carriers[0].station<8"));
+  run("for(let i=0;i<75;i++){updateBoss(.025);updateProjectiles(.025)}");
+  assert.ok(run("game.boss.hp<game.boss.max"));
+  run("for(let i=0;i<500;i++)updateWorld(.025)");
+  assert.equal(run("game.carriers.length"), 0);
+});
+test("Allied squad descends, shoots and leaves with armor and wingman", () => {
+  const { run } = createHarness();
+  run(
+    "reset();autoSupport=false;dropSquad();callTank();callWingman();game.enemies=[makeEnemy('scout',560,100)];for(let i=0;i<90;i++)updateSquad(.025);draw()",
+  );
+  assert.ok(
+    run(
+      "game.troops.length===2 && game.troops[0].y>0 && game.projectiles.some(s=>s.team==='friendly')",
+    ),
+  );
+  run("for(let i=0;i<410;i++){updateSquad(.025);updateSupport(.025);cleanCombat()}");
+  assert.ok(
+    run("!game.troops.length&&!game.support.wingmen.length&&!game.support.friendlyTanks.length"),
+  );
+});
+test("Tour landmarks render and gold gates reward one precision pass each", () => {
+  const { run } = createHarness();
+  run("reset();for(let i=0;i<stops.length;i++){game.distance=(i*tourStride+210)/6.5;draw()}");
+  assert.equal(run("new Set(stops.map(s=>s[1])).size"), 8);
+  for (let i = 0; i < 8; i++)
+    assert.equal(run("game.distance=(" + i + "*tourStride+210)/6.5;tourPosition().index"), i);
+  run(
+    "game.player.fuel=12;for(let i=0;i<3;i++){game.gate={x:150,y:190};updateGates(.01);updateGates(.01)};recordProgress(false)",
+  );
+  assert.ok(
+    run(
+      "game.gates===3&&game.points===1050&&game.player.fuel===57&&career.earned.includes('Precision pilot')",
+    ),
+  );
+});
+test("New aircraft pursue, hover and dash independently", () => {
+  const { run } = createHarness();
+  run(
+    "reset();game.enemies=[makeEnemy('drone',550,90),makeEnemy('rotor',600,200),makeEnemy('delta',770,290)];game.enemies[1].timer=0;updateCombat(.1);draw()",
+  );
+  assert.ok(run("game.enemies[0].baseY>90 && game.enemies[1].x>598 && game.enemies[2].x<751"));
+  assert.equal(run("game.projectiles.filter(s=>s.team==='hostile').length"), 3);
 });
 test("Long deterministic simulation with real rendering and no NaN state", () => {
   reset();

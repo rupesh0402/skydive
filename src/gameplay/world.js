@@ -1,6 +1,6 @@
 // Battlefield terrain: each building's silhouette is also its collision shape.
 // The previous unconnected art helpers are replaced by these stable, wired designs.
-const BUILDING_TYPES = ["castle", "command", "hangar", "factory", "tower"];
+const BUILDING_TYPES = ["castle", "command", "hangar", "factory", "tower", "radar", "hotel"];
 function makeBuilding(type, x = W + 45) {
   const sizes = {
     castle: [170, 146],
@@ -8,6 +8,8 @@ function makeBuilding(type, x = W + 45) {
     hangar: [145, 82],
     factory: [155, 128],
     tower: [100, 196],
+    radar: [122, 127],
+    hotel: [110, 193],
   };
   const [baseW, baseH] = sizes[type];
   const w = baseW + Math.round(random(-12, 12)),
@@ -24,6 +26,8 @@ function makeBuilding(type, x = W + 45) {
     command: [box(0, 0.7, 0.9), box(0.18, 0.44, 1), box(0.7, 0.3, 0.63)],
     hangar: [box(0, 1, 0.72), box(0.15, 0.7, 1, 0.75)],
     factory: [box(0, 1, 0.56), box(0.13, 0.13, 1), box(0.72, 0.12, 0.85)],
+    radar: [box(0, 1, 0.39), box(0.35, 0.3, 0.7), box(0.19, 0.62, 1, 0.65)],
+    hotel: [box(0, 1, 0.72), box(0.15, 0.7, 0.9), box(0.31, 0.38, 1)],
     tower: [box(0, 1, 0.35), box(0.34, 0.32, 0.84), box(0.15, 0.7, 1, 0.75)],
   };
   return { id: ++game.id, type, x, w, h, shapes: shapes[type] };
@@ -33,9 +37,13 @@ function makeCarrier(x = W + 45) {
 }
 function updateWorld(dt) {
   game.worldTimer -= dt;
-  if (game.worldTimer <= 0) {
+  // Reserve the approach upstream. Existing objects always scroll away naturally.
+  const beforeBoss = game.wave % 3 === 2;
+  const flagship = game.carriers.some((c) => c.vikrant);
+  const openWater = game.approach || flagship || (beforeBoss && game.waveTimer < 1);
+  if (game.worldTimer <= 0 && !openWater) {
     const index = game.worldSequence++;
-    if (index % 4 === 3) {
+    if (index % 4 === 3 && !(beforeBoss && game.waveTimer < 9) && !game.carriers.length) {
       game.carriers.push(makeCarrier());
       game.worldTimer = 4.1; // extra runway clearance after a carrier
     } else {
@@ -46,7 +54,7 @@ function updateWorld(dt) {
     }
   }
   for (const b of game.buildings) b.x -= SPEED * dt;
-  for (const c of game.carriers) c.x -= SPEED * dt;
+  for (const c of game.carriers) sailCarrier(c, dt);
   game.buildings = game.buildings.filter((b) => b.x + b.w > -60);
   game.carriers = game.carriers.filter((c) => c.x + c.w > -60);
 }
@@ -198,6 +206,29 @@ function drawBuilding(ctx, b) {
       }
       rect(ctx, w * 0.42, -26, 24, 26, "#353e3c");
       break;
+    case "radar":
+      wall(b.shapes[0], "#547286", "#33445b");
+      line(ctx, w / 2, -h * 0.38, w / 2, -h * 0.78, "#29425d", 10);
+      ctx.save();
+      ctx.translate(w / 2, -h * 0.92);
+      ctx.rotate(-0.32);
+      ctx.beginPath();
+      ctx.arc(0, 0, w * 0.3, 0, Math.PI);
+      ctx.fillStyle = "#e2eeef";
+      ctx.fill();
+      line(ctx, -w * 0.29, 0, w * 0.29, 0, "#357493", 4);
+      line(ctx, 0, 23, 0, -10, "#445d6e", 3);
+      circle(ctx, 0, -10, 4, "#ff6f44");
+      ctx.restore();
+      break;
+    case "hotel":
+      for (const s of b.shapes) {
+        wall(s, "#24638a", "#163450");
+        for (let y = -s.h + 8; y < -8; y += 12)
+          for (let x = s.left + 4; x < s.left + s.w - 8; x += 10)
+            rect(ctx, x, y, 7, 8, Math.sin(x + y) > 0.67 ? "#ffca68" : "#67caed");
+      }
+      break;
     case "tower":
       wall(b.shapes[0], "#78887b", "#4b625c");
       wall(b.shapes[1], "#849589", "#51675d");
@@ -215,20 +246,26 @@ function drawBuilding(ctx, b) {
 function drawCarrier(ctx, c, time) {
   ctx.save();
   ctx.translate(c.x, 0);
-  // Water channel and wake distinguish the moving support ship from terrain.
-  rect(ctx, -10, GROUND - 5, c.w + 20, 45, "#396e77");
-  for (let y = 461; y < H; y += 9)
-    for (let x = -8; x < c.w + 9; x += 30)
-      line(ctx, x + ((time * 30) % 18), y, x + 15 + ((time * 30) % 18), y, "#649499", 1);
+  // Broken foam and a tapered reflection leave the open water visible.
+  for (let i = 0; i < 34; i++) {
+    const progress = (i * 0.37 + time * 0.68) % 1;
+    const x = 16 + ((i * 83) % (c.w - 22)) - progress * 40;
+    rect(ctx, x, 460 + progress * 16, 11 + (i % 7), 1.6, "#e2ffff8c");
+  }
+  const hull = ctx.createLinearGradient(0, 415, 0, 463);
+  hull.addColorStop(0, "#779bb0");
+  hull.addColorStop(0.42, "#294b66");
+  hull.addColorStop(0.92, "#122339");
+  hull.addColorStop(1, "#cc674c");
   poly(
     ctx,
     [
       [0, 414],
       [c.w, 414],
-      [c.w - 27, 453],
-      [33, 453],
+      [c.w - 27, 461],
+      [33, 461],
     ],
-    "#344d55",
+    hull,
     "#243b42",
   );
   poly(
@@ -251,6 +288,22 @@ function drawCarrier(ctx, c, time) {
   ctx.fillStyle = "#d2efda";
   ctx.font = "bold 10px Arial, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("REFUEL  +  REPAIR", c.w / 2, 438);
+  if (c.vikrant) {
+    rect(ctx, 24, 426, c.w - 48, 21, "#132e49");
+    for (let i = 0; i < 5; i++) rect(ctx, 38 + i * 12, 430, 6, 5, "#88def5");
+    rect(ctx, c.w - 69, 376, 35, 12, "#243e59");
+    rect(ctx, c.w - 66, 379, 28, 4, "#79edff");
+    line(ctx, c.w - 53, 376, c.w - 53, 352, "#cfe9ef", 2);
+    ["#ff922f", "#ffffff", "#31ad62"].forEach((color, i) =>
+      rect(ctx, c.w - 52, 352 + i * 4, 21, 4, color),
+    );
+    circle(ctx, c.w - 42, 358, 1.7, "#16398f");
+    ctx.font = "bold 13px Arial, sans-serif";
+    ctx.fillStyle = "#effaff";
+    ctx.fillText("INS VIKRANT  •  R11", c.w / 2, 441);
+    rect(ctx, c.w / 2 - 73, 385, 146, 19, "#0c243ddb");
+    ctx.fillStyle = "#8cffca";
+    ctx.fillText(c.station > 0 ? "REPAIR + REFUEL" : "DEPARTING", c.w / 2, 400);
+  } else ctx.fillText("REFUEL  +  REPAIR", c.w / 2, 438);
   ctx.restore();
 }

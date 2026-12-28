@@ -43,19 +43,9 @@ function approachBoss(dt) {
     saveCheckpoint();
     return;
   }
-  if (!a.carrier && a.time <= 5) {
+  if (!a.carrier && a.time <= 6.5) {
     a.carrier = true;
-    const deck = makeCarrier(620);
-    // All terrain scrolls at the same speed. Reserve a clear approach to the deck.
-    game.buildings = game.buildings.filter(
-      (b) => b.x + b.w < deck.x - 50 || b.x > deck.x + deck.w + 50,
-    );
-    game.carriers = game.carriers.filter(
-      (c) => c.id === game.player.dock || c.x + c.w < deck.x - 30 || c.x > deck.x + deck.w + 30,
-    );
-    game.carriers.push(deck);
-    game.worldTimer = Math.max(game.worldTimer, 1);
-    notify("Carrier ready · descend onto the deck for repairs", 5);
+    deployVikrant();
     tone(660);
   }
 }

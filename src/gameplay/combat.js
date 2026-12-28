@@ -1,5 +1,8 @@
 // Air and ground combat, enemy waves, phase-based bosses and friendly support.
 const AIR_TYPES = {
+  drone: { name: "Wasp", hp: 1, speed: 248, rx: 16, ry: 10, color: "#ff603c", interval: 2 },
+  rotor: { name: "Hornet", hp: 4, speed: 88, rx: 30, ry: 17, color: "#b3cc53", interval: 3.3 },
+  delta: { name: "Specter", hp: 3, speed: 190, rx: 30, ry: 15, color: "#9d85ff", interval: 2.7 },
   scout: { name: "Scout", hp: 1, speed: 230, rx: 22, ry: 12, color: "#d8a164", interval: 3.0 },
   fighter: { name: "Fighter", hp: 2, speed: 173, rx: 29, ry: 16, color: "#c35b51", interval: 2.4 },
   bomber: { name: "Bomber", hp: 4, speed: 105, rx: 39, ry: 21, color: "#9a7977", interval: 2.8 },
@@ -46,7 +49,7 @@ function makeTank(x = W + 45, friendly = false) {
     max: friendly ? 6 : 4,
     friendly,
     timer: friendly ? 0.5 : random(1.2, 2.4),
-    life: friendly ? 18 : Infinity,
+    life: friendly ? 10 : Infinity,
     turret: friendly ? -0.35 : -2.6,
     dead: false,
   };
@@ -86,6 +89,7 @@ function updateWaves(dt) {
     tone(180);
     return;
   }
+  if (game.wave % 3 === 2) dropSquad();
   const roster = [];
   const count = 3 + Math.min(3, Math.floor(game.wave / 2));
   for (let i = 0; i < count; i++) {
@@ -128,11 +132,13 @@ function firePlayer() {
   for (const point of points) {
     const x = point.x * Math.cos(angle) - point.y * Math.sin(angle);
     const y = point.x * Math.sin(angle) + point.y * Math.cos(angle);
-    projectile(p.x + x, p.y + y, 520, 0, "friendly", { kind: "tracer" });
+    projectile(p.x + x * jetScale(), p.y + y * jetScale(), 520, 0, "friendly", { kind: "tracer" });
   }
   if ((unfairOn || game.rapid > 0) && !usingSketch()) {
     for (const offset of [-11, 11])
-      projectile(p.x + 29, p.y + offset, 520, 0, "friendly", { kind: "tracer" });
+      projectile(p.x + 29 * jetScale(), p.y + offset * jetScale(), 520, 0, "friendly", {
+        kind: "tracer",
+      });
   }
   p.cooldown = unfairOn || game.rapid > 0 ? 0.12 : game.plane.gun;
   tone(510);
@@ -157,7 +163,10 @@ function updateCombat(dt) {
   for (const e of game.enemies) {
     if (e.dead) continue;
     e.age += dt;
-    e.x -= e.speed * dt;
+    const hover = e.type === "rotor" && e.x < 690 && e.age < 5.5;
+    e.x -= (hover ? 12 : e.speed) * dt;
+    if (e.type === "drone") e.baseY += clamp(p.y - e.baseY, -95 * dt, 95 * dt);
+    if (e.type === "delta") e.x -= Math.max(0, Math.sin(e.age * 3)) * 95 * dt;
     if (e.type === "interceptor") {
       // A short pursuit arc; it can't perfectly track the player.
       e.baseY += clamp(p.y - e.baseY, -55 * dt, 55 * dt);
@@ -181,7 +190,8 @@ function updateCombat(dt) {
             life: 3,
           });
         } else {
-          const spread = e.type === "gunship" ? [-0.15, 0.15] : [0];
+          const spread =
+            e.type === "rotor" ? [-0.23, 0, 0.23] : e.type === "gunship" ? [-0.15, 0.15] : [0];
           for (const a of spread)
             aimedShot(
               origin,
@@ -320,6 +330,11 @@ function bombBlast(shot) {
 function updateProjectiles(dt) {
   for (const s of game.projectiles) {
     if (s.dead) continue;
+    if (s.guided && game.boss) {
+      const angle = Math.atan2(game.boss.y - s.y, game.boss.x - s.x);
+      s.vx = 530 * Math.cos(angle);
+      s.vy = 530 * Math.sin(angle);
+    }
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.life -= dt;
@@ -376,7 +391,7 @@ function callTank() {
 }
 function callWingman() {
   if (game.mode !== "playing" || game.support.wingCooldown > 0) return false;
-  game.support.wingmen.push({ x: -45, y: game.player.y - 48, life: 15, timer: 0.4 });
+  game.support.wingmen.push({ x: -45, y: game.player.y - 48, life: 9, timer: 0.4 });
   game.support.wingCooldown = 24;
   notify("Wingman inbound — escort active");
   tone(440);

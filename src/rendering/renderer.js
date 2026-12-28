@@ -1,6 +1,13 @@
 // Canvas presentation only: no simulation mutations or random choices per frame.
 const canvas = document.getElementById("sky");
 const ctx = canvas.getContext("2d");
+// Retain world coordinates while improving edge detail on dense screens.
+const resolution = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+if (resolution > 1) {
+  canvas.width = Math.round(W * resolution);
+  canvas.height = Math.round(H * resolution);
+  ctx.scale(canvas.width / W, canvas.height / H);
+}
 const PICKUP_ART = {
   shield: ["#8cdeeb", "S"],
   weapon: ["#f1bd67", "W"],
@@ -29,61 +36,103 @@ function roundRect(x, y, w, h, r, color, stroke) {
 function background() {
   const kind = game.weather.kind;
   const storm = kind === "storm";
+  const dusk = (1 - Math.cos(game.clock * 0.064)) / 2;
   const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
-  sky.addColorStop(0, storm ? "#25394b" : kind === "fog" ? "#738f95" : "#416b7d");
-  sky.addColorStop(0.63, storm ? "#617984" : "#95b4b0");
-  sky.addColorStop(1, storm ? "#879b91" : "#e5cda1");
+  sky.addColorStop(0, storm ? "#25394b" : kind === "fog" ? "#738f95" : "#0755ae");
+  sky.addColorStop(0.63, storm ? "#617984" : "#58caff");
+  sky.addColorStop(1, storm ? "#879b91" : "#ffdeaa");
   rect(ctx, 0, 0, W, H, sky);
   if (!storm) {
+    const sunset = ctx.createLinearGradient(0, 0, 0, GROUND);
+    sunset.addColorStop(0, "#35285d");
+    sunset.addColorStop(0.54, "#d95873");
+    sunset.addColorStop(0.88, "#ffb759");
+    ctx.globalAlpha = dusk;
+    rect(ctx, 0, 0, W, GROUND, sunset);
+    ctx.globalAlpha = 1;
+    ctx.save();
+    ctx.translate(0, dusk * 128);
     const glow = ctx.createRadialGradient(716, 100, 10, 716, 100, 125);
     glow.addColorStop(0, "#ffe4a58a");
     glow.addColorStop(1, "#ffe4a500");
     rect(ctx, 560, 0, 320, 240, glow);
-    circle(ctx, 716, 104, 28, "#ffe4afc7");
+    circle(ctx, 716, 104, 30, "#fffbdf");
+    ctx.restore();
   }
   // Clouds, distant hills, nearer ridges and city silhouettes: independent scrolling speeds.
   for (let i = 0; i < 8; i++) {
     const x = ((((i * 178 - game.distance * 0.85 + 180) % (W + 250)) + W + 250) % (W + 250)) - 125;
-    const y = 65 + (i % 3) * 43;
-    ctx.fillStyle = storm ? "#78909c35" : "#e5e9d34a";
+    const y = 60 + (i % 4) * 34;
+    const vapor = ctx.createLinearGradient(0, y - 40, 0, y + 18);
+    vapor.addColorStop(0, storm ? "#7288a2aa" : "#fffefaef");
+    vapor.addColorStop(0.62, storm ? "#44597688" : "#fff5e6a0");
+    vapor.addColorStop(1, "#c7eeff00");
+    ctx.fillStyle = vapor;
     ctx.beginPath();
-    ctx.ellipse(x, y, 62 + (i % 2) * 17, 13, 0, 0, Math.PI * 2);
-    ctx.ellipse(x - 23, y - 7, 39, 17, 0, 0, Math.PI * 2);
-    ctx.ellipse(x + 34, y + 3, 52, 12, 0, 0, Math.PI * 2);
+    for (let j = -5; j <= 5; j++) {
+      const h = (24 - Math.abs(j) * 3) * (1 + 0.35 * Math.cos(j * 2.6 + i * 5));
+      ctx.moveTo(x + 15 * j + 29, y + 6 - h * 0.6);
+      ctx.ellipse(x + 15 * j, y + 6 - h * 0.6, 29, h, 0, 0, Math.PI * 2);
+    }
     ctx.fill();
   }
-  const ridge = (step, base, amplitude, shift, color) => {
-    const offset = (game.distance * shift) % step;
+  // Sum multiple frequencies in world space, so small crags track the larger ridges.
+  function ridge(base, amp, speed, top, bottom) {
+    const offset = game.distance * speed;
+    const color = ctx.createLinearGradient(0, base - amp, 0, GROUND);
+    color.addColorStop(0, top);
+    color.addColorStop(1, bottom);
     ctx.beginPath();
-    ctx.moveTo(-step, GROUND);
-    for (let i = -1; i <= Math.ceil(W / step) + 2; i++) {
-      const x = i * step - offset;
-      const y =
-        base -
-        Math.abs(Math.sin((i + Math.floor((game.distance * shift) / step)) * 1.51)) * amplitude;
-      ctx.lineTo(x, y);
-      ctx.lineTo(x + step * 0.44, y + amplitude * 0.42);
+    ctx.moveTo(-8, GROUND);
+    for (let x = -(offset % 6); x < W + 7; x += 6) {
+      const z = x + offset + speed * 243;
+      const h =
+        0.52 +
+        0.27 * Math.sin(z * 0.019) +
+        0.12 * Math.cos(z * 0.052) +
+        0.055 * Math.sin(z * 0.154) +
+        0.024 * Math.cos(z * 0.62);
+      ctx.lineTo(x, base - h * amp);
     }
-    ctx.lineTo(W + step, GROUND);
+    ctx.lineTo(W + 7, GROUND);
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
-  };
-  ridge(164, 350, 135, 1.2, storm ? "#506974" : "#72949a");
-  ridge(110, 380, 92, 2.2, storm ? "#415e64" : "#6e8c85");
+  }
+  ridge(360, 150, 1.05, storm ? "#39546a" : "#609aca", "#b5d3d9");
+  ridge(403, 135, 1.65, storm ? "#354a54" : "#256c91", "#78c6c2");
+  ridge(431, 103, 2.25, "#195364", "#329e88");
+  if (dusk > 0.01 && !storm) {
+    ctx.globalAlpha = dusk * 0.55;
+    rect(ctx, 0, 0, W, GROUND, "#4a214c");
+    ctx.globalAlpha = 1;
+  }
+  drawTour();
   const off = (game.distance * 3.2) % 78;
   for (let x = -80 - off, i = 0; x < W + 80; x += 78, i++) {
     const height = 42 + (((((i + Math.floor((game.distance * 3.2) / 78)) * 29) % 53) + 53) % 53);
-    rect(ctx, x, GROUND - height, 51, height, "#526f6a");
-    rect(ctx, x + 50, GROUND - height * 0.65, 19, height * 0.65, "#607c73");
-    if (i % 4 === 1) line(ctx, x + 26, GROUND - height, x + 26, GROUND - height - 13, "#526f6a", 2);
+    rect(ctx, x, GROUND - height, 51, height, "#235170");
+    rect(ctx, x + 50, GROUND - height * 0.65, 19, height * 0.65, "#346289");
+    for (let j = 0; j < height - 12; j += 12)
+      for (let k = 6; k < 45; k += 11)
+        rect(ctx, x + k, GROUND - height + 6 + j, 6, 5, (k + j) % 7 < 2 ? "#ffcb76" : "#5894ac");
+    if (i % 4 === 1) line(ctx, x + 26, GROUND - height, x + 26, GROUND - height - 13, "#235170", 2);
   }
-  rect(ctx, 0, GROUND, W, H - GROUND, "#3e5550");
-  rect(ctx, 0, GROUND, W, 4, "#a2b18e");
-  rect(ctx, 0, GROUND + 7, W, 22, "#4d5c57");
-  for (let x = -50 - ((game.distance * 10) % 52); x < W; x += 52)
-    rect(ctx, x, GROUND + 17, 26, 2, "#c1b48a");
-  rect(ctx, 0, GROUND + 30, W, 10, "#283d3b");
+  const sea = ctx.createLinearGradient(0, GROUND, 0, H);
+  sea.addColorStop(0, "#1ac0cb");
+  sea.addColorStop(1, "#063477");
+  rect(ctx, 0, GROUND, W, H - GROUND, sea);
+  for (let i = 0; i < 91; i++) {
+    const x = (((i * 139 - game.distance * (5 + (i % 6))) % 950) + 950) % 950;
+    rect(
+      ctx,
+      x,
+      GROUND + 2 + ((i * 19) % 38),
+      7 + (i % 23),
+      1.5,
+      Math.abs(x - 716) < 45 ? "#fff3a2aa" : "#aef9ff88",
+    );
+  }
 }
 function drawAircraft(
   x,
@@ -277,7 +326,8 @@ function drawAircraft(
 }
 function drawEnemy(e) {
   if (e.x < -60 || e.x > W + 70) return;
-  drawAircraft(e.x, e.y, e.type, e.color, true);
+  if (["drone", "rotor", "delta"].includes(e.type)) drawSpecialEnemy(e);
+  else drawAircraft(e.x, e.y, e.type, e.color, true);
   if (e.max > 1) {
     rect(ctx, e.x - 15, e.y - e.ry - 9, 30, 3, "#26343b");
     rect(ctx, e.x - 15, e.y - e.ry - 9, 30 * clamp(e.hp / e.max, 0, 1), 3, "#e7ae7d");
@@ -471,7 +521,22 @@ function drawProjectile(s) {
   ctx.save();
   ctx.translate(s.x, s.y);
   ctx.rotate(Math.atan2(s.vy, s.vx));
-  if (s.kind === "bomb") {
+  if (s.guided) {
+    line(ctx, -36, 0, -6, 0, "#ccffff80", 4);
+    line(ctx, -16, 0, 0, 0, "#ff982e", 6);
+    poly(
+      ctx,
+      [
+        [-7, -4],
+        [6, -4],
+        [13, 0],
+        [6, 4],
+        [-7, 4],
+      ],
+      "#f6ffff",
+      "#325475",
+    );
+  } else if (s.kind === "bomb") {
     roundRect(-8, -4, 14, 8, 4, "#394f53", "#e1bf76");
     rect(ctx, -12, -5, 4, 10, "#eac078");
   } else if (s.kind === "shell") {
@@ -604,20 +669,33 @@ function drawWeather() {
 function drawPlayer() {
   const p = game.player;
   if (p.immune <= 0 || Math.floor(p.immune * 18) % 2 === 0 || unfairOn) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.bank);
+    ctx.scale(jetScale(), jetScale());
     if (!p.dock) {
-      const trail = unfairOn && input.turbo ? 35 : 16;
-      line(ctx, p.x - 26, p.y, p.x - 26 - trail, p.y + 3, "#eaf5bca8", 3);
-      line(ctx, p.x - 26, p.y, p.x - 26 - trail * 0.65, p.y, "#d9bd75", 2);
+      const trail = (unfairOn && input.turbo ? 48 : 20) + Math.sin(game.clock * 57) * 4;
+      const flame = ctx.createLinearGradient(-26 - trail, 0, -26, 0);
+      flame.addColorStop(0, "#0ddfff00");
+      flame.addColorStop(0.6, "#16ceff");
+      flame.addColorStop(1, "#faffff");
+      poly(
+        ctx,
+        [
+          [-26, -4],
+          [-26 - trail, 0],
+          [-26, 4],
+        ],
+        flame,
+      );
+      for (const sign of [-1, 1]) line(ctx, -25, sign * 4, -68, sign * 6, "#d5ffff68", 1);
     }
-    if (usingSketch()) {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.rotate(p.bank);
-      ctx.drawImage(designCanvas, -36, -18, 72, 36);
-      ctx.restore();
-    } else drawJet(ctx, game.plane, p.x, p.y, p.bank, 1);
+    if (usingSketch()) ctx.drawImage(designCanvas, -36, -18, 72, 36);
+    else drawJet(ctx, game.plane, 0, 0, 0, 1);
+    ctx.restore();
   }
-  if (unfairOn || game.shield > 0) circle(ctx, p.x, p.y, 36, null, "#9de5f1ae", 2);
+  if (unfairOn || game.shield > 0)
+    circle(ctx, p.x, p.y, 36 * jetScale(), "#65eaff16", "#9de5f1cf", 2);
   if (p.dock) label("REFUELING / REPAIRING", p.x, p.y - 24, 10, "#e6ffe1", "center");
   if (input.active && game.mode === "playing" && !p.dock) {
     const x = input.x,
@@ -692,6 +770,8 @@ function draw() {
   background();
   for (const b of game.buildings) drawBuilding(ctx, b);
   for (const c of game.carriers) drawCarrier(ctx, c, game.clock);
+  if (game.gate) drawGate(game.gate);
+  for (const soldier of game.troops) drawParatrooper(soldier);
   for (const t of game.tanks) drawTank(t);
   for (const t of game.support.friendlyTanks) drawTank(t);
   for (const e of game.enemies) drawEnemy(e);

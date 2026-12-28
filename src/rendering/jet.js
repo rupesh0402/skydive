@@ -29,5 +29,10 @@ function drawJet(c, plane, x, y, angle, scale) {
   panel(plane.wing, plane.color);
   const [ax, ay, bx, by, cx, cy] = plane.wing;
   panel([bx, by, cx, cy, (ax + cx * 3) / 4, (ay + cy * 3) / 4], "#ebffff");
+  panel([-17, -2, -12, -2, -9, 0, -17, 0], "#f4f8fb");
+  panel([-22, -2, -20, -2, -20, 2, -22, 2], "#627789");
+  panel([2, -6, 5, -8, 8, -7, 5, -6], "#ecfeff");
+  c.fillStyle = "#ff6146";
+  c.fillRect(bx, by - 1, 2, 2);
   c.restore();
 }
