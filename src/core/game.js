@@ -72,7 +72,9 @@ function reset({ seed = Date.now(), mode = "playing" } = {}) {
     projectiles: [],
     boss: null,
     approach: null,
-    tally: { jets: 0, tanks: 0, bosses: 0 },
+    escort: null,
+    sectorClear: 0,
+    tally: { jets: 0, tanks: 0, bosses: 0, escorts: 0, commanders: 0 },
     wave: 0,
     waveTimer: 1.6,
     kills: 0,
@@ -94,6 +96,7 @@ function reset({ seed = Date.now(), mode = "playing" } = {}) {
     worldSequence: 0,
     id: 0,
     support: {
+      dispatch: 0,
       strikeCooldown: 0,
       tankCooldown: 0,
       wingCooldown: 0,
@@ -227,7 +230,8 @@ function movePlayer(dt) {
     if (unfairOn) p.y = GROUND - 30;
     else end("Ground collision");
   }
-  if (!p.dock && !unfairOn) p.fuel = Math.max(0, p.fuel - 3 * dt);
+  // Even the longest opening sector should reach the refueling checkpoint.
+  if (!p.dock && !unfairOn) p.fuel = Math.max(0, p.fuel - (game.boss ? 3 : 2.25) * dt);
 }
 function update(dt) {
   if (game.mode !== "playing" || !Number.isFinite(dt) || dt <= 0) return;
@@ -236,6 +240,7 @@ function update(dt) {
   const step = Math.min(dt, 0.2) / steps;
   for (let i = 0; i < steps && game.mode === "playing"; i++) {
     game.clock += step;
+    game.sectorClear = Math.max(0, game.sectorClear - step);
     game.distance += (SPEED * step) / 10;
     game.noticeTime = Math.max(0, game.noticeTime - step);
     game.comboTime = Math.max(0, game.comboTime - step);
@@ -252,6 +257,7 @@ function update(dt) {
     updateCombat(step);
     if (game.mode !== "playing") break;
     updateSupport(step);
+    updateEscort(step);
     updateSquad(step);
     updatePowers(step);
     updateProjectiles(step);

@@ -48,8 +48,44 @@ function renderHUD() {
     missed: "Signal lost · " + r.rescued + " rescued",
   };
   el("rescue-status").textContent = rescueText[r.state];
-  el("objective").textContent =
-    "Destroy " + game.objective + " hostiles (" + game.kills + "/" + game.objective + ")";
+  const team = game.escort;
+  const inField = team?.state === "moving" && Number.isFinite(team.mortar) && !game.approach;
+  const cover = el("cover");
+  cover.hidden = !inField;
+  el("objective-title").hidden = el("objective").hidden = !!inField;
+  if (inField) {
+    cover.disabled = game.mode !== "playing" || team.cooldown > 0 || team.age < crossing.descent;
+    cover.setAttribute("data-alert", String(team.mortar <= 1.5 && !team.cover));
+    cover.textContent =
+      team.age < crossing.descent
+        ? "Echo landing"
+        : team.cover
+          ? "In cover"
+          : team.cooldown
+            ? "Ready in " + Math.ceil(team.cooldown) + "s"
+            : team.mortar <= 1.5
+              ? "Cover now! · C"
+              : "Take cover · C";
+  }
+  el("objective").textContent = game.boss
+    ? "Defeat " + game.boss.name
+    : game.approach
+      ? "Prepare for boss"
+      : team?.state === "moving"
+        ? "Escort Echo to the flag"
+        : team?.state === "safe"
+          ? "Echo extracted"
+          : team?.state === "lost"
+            ? "Echo lost"
+            : game.enemies.some((e) => e.ace && !e.dead && !e.retreat)
+              ? "Defeat Raptor"
+              : "Destroy " +
+                game.objective +
+                " hostiles (" +
+                game.kills +
+                "/" +
+                game.objective +
+                ")";
   const notice =
     game.noticeTime > 0
       ? game.notice
@@ -118,9 +154,21 @@ function showReport() {
     game.rescue.rescued +
     " rescued · " +
     game.gates +
-    (game.gates === 1 ? " ring" : " rings");
+    (game.gates === 1 ? " ring" : " rings") +
+    " · " +
+    t.commanders +
+    " commanders · " +
+    t.escorts +
+    " squads saved";
   el("report-lives").textContent = stopped
-    ? "Vikrant inbound · Land to repair · " + retries + " retries left"
+    ? (game.escort?.state === "safe"
+        ? "Echo safe · Shield secured"
+        : game.escort?.state === "lost"
+          ? "Echo lost · Extra boss escort"
+          : "Vikrant inbound") +
+      " · " +
+      retries +
+      " retries left"
     : retries
       ? "Return to " +
         (checkpoint.state.wave ? "wave " + (checkpoint.state.wave + 1) : "launch") +

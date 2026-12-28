@@ -73,6 +73,10 @@ function makeBoss(index, wave = game.wave) {
 function updateWaves(dt) {
   if (game.boss) return;
   game.waveTimer -= dt;
+  if (game.wave > 0 && game.wave % 3 !== 0 && game.waveTimer <= 1.7 && !game.approach) {
+    withdrawPatrol();
+    if (game.wave % 3 === 2) resolveEscort(false);
+  }
   if (game.waveTimer > 0) return;
   if ((game.wave + 1) % 3 === 0) {
     approachBoss(dt);
@@ -83,24 +87,27 @@ function updateWaves(dt) {
   game.waveTimer = (11 + random(0, 2)) * game.level.interval;
   if (game.wave % 3 === 0) {
     game.boss = makeBoss(Math.floor(game.wave / 3) - 1);
-    // Boss waves still have ground threats, but no unbounded air reinforcements.
+    enemyBackup(game.escort?.state === "lost" ? ["interceptor", "rotor"] : ["interceptor"]);
     game.tanks.push(makeTank(W + 140));
     notify("BOSS INBOUND — " + game.boss.name, 5);
     tone(180);
     return;
   }
-  if (game.wave % 3 === 2) dropSquad();
+  game.escort = null;
+  const duel = game.wave % 3 === 1;
+  if (duel) deployAce();
+  else deployArmor();
   const roster = [];
-  const count = 3 + Math.min(3, Math.floor(game.wave / 2));
+  const count = 2 + Math.min(2, Math.floor(game.wave / 4));
   for (let i = 0; i < count; i++) {
     // Draw without replacement to mix silhouettes within each wave.
     if (!roster.length) roster.push(...Object.keys(AIR_TYPES));
     const [type] = roster.splice(Math.floor(random(0, roster.length)), 1);
-    game.enemies.push(makeEnemy(type, W + 45 + i * 125, random(75, 320)));
+    const e = makeEnemy(type, W + 90 + i * 112, random(75, 320));
+    e.station = [498, 603, 790, 430][i];
+    game.enemies.push(e);
   }
-  game.tanks.push(makeTank(W + 250));
-  if (game.wave >= 4) game.tanks.push(makeTank(W + 550));
-  notify("Wave " + game.wave + " — intercept hostiles");
+  if (duel) game.tanks.push(makeTank(W + 250));
 }
 function projectile(x, y, vx, vy, team, options = {}) {
   const shot = {
@@ -163,24 +170,16 @@ function updateCombat(dt) {
   for (const e of game.enemies) {
     if (e.dead) continue;
     e.age += dt;
-    const hover = e.type === "rotor" && e.x < 690 && e.age < 5.5;
-    e.x -= (hover ? 12 : e.speed) * dt;
-    if (e.type === "drone") e.baseY += clamp(p.y - e.baseY, -95 * dt, 95 * dt);
-    if (e.type === "delta") e.x -= Math.max(0, Math.sin(e.age * 3)) * 95 * dt;
-    if (e.type === "interceptor") {
-      // A short pursuit arc; it can't perfectly track the player.
-      e.baseY += clamp(p.y - e.baseY, -55 * dt, 55 * dt);
+    movePatrol(e, dt);
+    if (e.retreat) continue;
+    if (e.repair) {
+      repairArmor(e, dt);
+      continue;
     }
-    const amplitude = e.type === "scout" ? 43 : e.type === "bomber" ? 12 : 24;
-    e.y = clamp(
-      e.baseY + Math.sin(e.age * (e.type === "scout" ? 2.9 : 1.6) + e.phaseOffset) * amplitude,
-      46,
-      365,
-    );
     e.timer -= dt;
     if (e.x < W - 10 && e.x > 15 && e.timer <= 0) {
       e.timer = e.interval + random(-0.4, 0.6);
-      if (e.type !== "scout" || game.wave > 2) {
+      if (e.type !== "scout" || game.wave > 2 || e.station !== undefined) {
         const origin = { x: e.x - e.rx, y: e.y };
         if (e.type === "bomber") {
           projectile(origin.x, origin.y + 5, -125, 165, "hostile", {
@@ -190,13 +189,18 @@ function updateCombat(dt) {
             life: 3,
           });
         } else {
-          const spread =
-            e.type === "rotor" ? [-0.23, 0, 0.23] : e.type === "gunship" ? [-0.15, 0.15] : [0];
+          const spread = e.ace
+            ? [-0.1, 0, 0.1]
+            : e.type === "rotor"
+              ? [-0.23, 0, 0.23]
+              : e.type === "gunship"
+                ? [-0.15, 0.15]
+                : [0];
           for (const a of spread)
             aimedShot(
               origin,
               p,
-              e.type === "interceptor" ? 260 : 205,
+              e.ace || e.type === "interceptor" ? 260 : 205,
               "hostile",
               { damage: 11 },
               a,
@@ -206,12 +210,24 @@ function updateCombat(dt) {
     }
     if (dist(e, p) < e.rx + 12 && Math.abs(e.y - p.y) < e.ry + 9) {
       damage(25, "Aircraft collision");
-      e.dead = true;
-      burst(e.x, e.y, "#dd9f6e", 10);
+      if (!e.ace) {
+        e.dead = true;
+        burst(e.x, e.y, "#dd9f6e", 10);
+      }
     }
   }
   for (const t of game.tanks) {
     if (t.dead) continue;
+    if (t.retreat) {
+      t.lock = null;
+      t.x += 220 * dt;
+      if (t.x > W + 55) t.dead = true;
+      continue;
+    }
+    if (t.heavy) {
+      updateBastion(t, dt);
+      continue;
+    }
     t.x -= (SPEED - 13) * dt;
     t.turret = Math.atan2(p.y - t.y, p.x - t.x);
     t.timer -= dt;
@@ -227,6 +243,7 @@ function advanceBossPhase(b) {
   const phase = b.hp <= b.max / 3 ? 3 : b.hp <= (b.max * 2) / 3 ? 2 : 1;
   if (phase > b.phase) {
     b.phase = phase;
+    if (phase === 2) enemyBackup(["drone", "fighter"]);
     b.timer = Math.max(0.55, Math.min(b.timer, 1.0));
     b.flash = 0.8;
     notify(b.name + " — phase " + b.phase + ": " + PHASE_NAMES[phase - 1], 4);
@@ -301,15 +318,29 @@ function hitEnemy(target, amount) {
     const boss = target === game.boss;
     burst(target.x, target.y, boss ? "#ffbf65" : "#e9965f", boss ? 38 : 16);
     game.tally[boss ? "bosses" : target.type ? "jets" : "tanks"]++;
-    awardKill(boss ? 2000 : target.type ? 100 : 175);
+    awardKill(boss ? 2000 : target.ace || target.heavy ? 600 : target.type ? 100 : 175);
+    if (target.ace || target.heavy) {
+      game.tally.commanders++;
+      if (target.ace) game.shield++;
+      notify(target.ace ? "Raptor down · +1 shield" : "Bastion down · Route clear");
+    }
     if (boss) {
       const name = target.name;
       game.boss = null;
+      withdrawPatrol();
       game.powers.freeze = 0;
       game.waveTimer = 4;
-      notify(name + " destroyed — airspace secure", 5);
+      game.sectorClear = 4;
+      // Clear lingering hostile rounds during the short victory break.
+      for (const shot of game.projectiles) if (shot.team === "hostile") shot.dead = true;
+      game.player.fuel = Math.min(100, game.player.fuel + 30);
+      notify(name + " defeated · +30 fuel", 4);
       tone(880);
     }
+  } else if (target.ace && !target.called && !target.retreat && target.hp <= target.max / 2) {
+    target.called = true;
+    enemyBackup(["drone"]);
+    notify("Raptor called a pursuit drone", 2);
   } else if (target === game.boss) {
     advanceBossPhase(target);
   }
@@ -385,6 +416,7 @@ function callTank() {
   const t = makeTank(Math.max(35, game.player.x - 130), true);
   game.support.friendlyTanks.push(t);
   game.support.tankCooldown = 23;
+  game.support.dispatch = 5;
   notify("Friendly armor deployed — suppressing ground threats");
   tone(340);
   return true;
@@ -393,6 +425,7 @@ function callWingman() {
   if (game.mode !== "playing" || game.support.wingCooldown > 0) return false;
   game.support.wingmen.push({ x: -45, y: game.player.y - 48, life: 9, timer: 0.4 });
   game.support.wingCooldown = 24;
+  game.support.dispatch = 5;
   notify("Wingman inbound — escort active");
   tone(440);
   return true;
@@ -401,7 +434,7 @@ function nearest(origin, units, range = Infinity) {
   let target = null,
     best = range;
   for (const unit of units) {
-    if (unit.dead || unit.x < -15 || unit.x > W + 10) continue;
+    if (unit.retreat || unit.dead || unit.x < -15 || unit.x > W + 10) continue;
     const d = dist(origin, unit);
     if (d < best) {
       best = d;
@@ -419,11 +452,12 @@ function callStrike() {
     return false;
   }
   // Lead moving armor by the time it takes a bomb to reach the deck.
-  const x = Math.max(20, target.x - 85);
+  const x = target.heavy ? Math.max(756, target.x - 116) : Math.max(20, target.x - 85);
   for (const offset of [-96, 0, 96]) {
     projectile(x + offset, 0, 0, 500, "friendly", { kind: "bomb", radius: 6, damage: 6 });
   }
   s.strikeCooldown = 18;
+  game.support.dispatch = 5;
   notify("Airstrike inbound");
   tone(320);
   return true;
@@ -435,10 +469,20 @@ function updateSupport(dt) {
   s.tankCooldown = Math.max(0, s.tankCooldown - dt);
   s.wingCooldown = Math.max(0, s.wingCooldown - dt);
   const air = [...game.enemies, ...(game.boss ? [game.boss] : [])];
-  if (autoSupport) {
-    if (!s.wingCooldown && nearest(p, air)) callWingman();
-    if (!s.tankCooldown && nearest(p, game.tanks)) callTank();
-    if (!s.strikeCooldown && nearest(p, game.tanks)) callStrike();
+  // Dispatch one automatic response at a time. Keep airstrikes for heavy armor.
+  s.dispatch = Math.max(0, s.dispatch - dt);
+  if (
+    autoSupport &&
+    !game.sectorClear &&
+    !s.dispatch &&
+    !s.wingmen.length &&
+    !s.friendlyTanks.length &&
+    !game.approach
+  ) {
+    const armor = nearest(p, game.tanks);
+    if (armor?.heavy && !s.strikeCooldown) callStrike();
+    else if (!game.troops.length && !s.wingCooldown && nearest(p, air)) callWingman();
+    else if (!game.troops.length && armor && !s.tankCooldown) callTank();
   }
   for (const t of s.friendlyTanks) {
     if (t.dead) continue;

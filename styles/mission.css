@@ -265,3 +265,20 @@
     display: block;
   }
 }
+#cover:not([hidden]) {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  background: #164959;
+  color: #d2fffa;
+  border: 1px solid #69c7be;
+  touch-action: manipulation;
+}
+#cover[data-alert="true"]:enabled {
+  background: #a32322;
+  border-color: #ffc170;
+  color: white;
+}
+.mission-row [hidden] {
+  display: none !important;
+}

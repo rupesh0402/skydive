@@ -39,6 +39,7 @@ function initControls() {
     clear();
     togglePause();
   });
+  byId("cover").addEventListener("click", squadCover);
   byId("bomb").addEventListener("click", dropBomb);
   byId("support-mode").addEventListener("click", () => {
     autoSupport = !autoSupport;
@@ -137,6 +138,7 @@ function initControls() {
     const actions = {
       KeyM: toggleFullscreen,
       KeyP: pause,
+      KeyC: squadCover,
       KeyQ: dropBomb,
       KeyA: callStrike,
       KeyT: callTank,

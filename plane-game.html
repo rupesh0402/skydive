@@ -90,7 +90,7 @@
           </section>
           <section id="ready-menu" aria-label="Launch options">
             <div class="launch-card">
-              <h2>Take command</h2>
+              <h2>Lead your squad</h2>
               <p>Arrow keys or touch to fly · Space to fire</p>
               <div class="launch-actions">
                 <button id="ready-hangar" aria-haspopup="dialog" aria-controls="hangar">
@@ -108,7 +108,8 @@
             ><strong id="rescue-status">Awaiting distress signal</strong>
           </div>
           <div>
-            <span class="eyebrow">COMBAT OBJECTIVE</span
+            <button id="cover" hidden>Take cover · C</button>
+            <span id="objective-title" class="eyebrow">COMBAT OBJECTIVE</span
             ><strong id="objective">Destroy 4 hostile units</strong>
           </div>
           <div class="news" aria-live="polite" id="notification">Ready for deployment.</div>
@@ -265,6 +266,7 @@
     <script src="src/gameplay/checkpoints.js"></script>
     <script src="src/gameplay/reinforcements.js"></script>
     <script src="src/gameplay/world.js"></script>
+    <script src="src/gameplay/encounters.js"></script>
     <script src="src/gameplay/combat.js"></script>
     <script src="src/gameplay/features.js"></script>
     <script src="src/gameplay/unfair.js"></script>
@@ -274,6 +276,7 @@
     <script src="src/rendering/jet.js"></script>
     <script src="src/rendering/tour.js"></script>
     <script src="src/rendering/units.js"></script>
+    <script src="src/rendering/encounters.js"></script>
     <script src="src/rendering/renderer.js"></script>
     <script src="src/ui/hud.js"></script>
     <script src="src/ui/fullscreen.js"></script>

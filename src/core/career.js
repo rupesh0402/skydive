@@ -9,6 +9,8 @@ const ranks = [
   [30000, "Marshal"],
 ];
 const medals = [
+  ["Guardian", "Escort Echo to extraction", (g) => g.tally.escorts >= 1],
+  ["Head hunter", "Defeat two enemy commanders", (g) => g.tally.commanders >= 2],
   ["Precision pilot", "Fly through 3 gold rings", (g) => g.gates >= 3],
   ["First light", "Destroy an aircraft", (g) => g.tally.jets >= 1],
   ["Tank hunter", "Destroy 2 tanks", (g) => g.tally.tanks >= 2],

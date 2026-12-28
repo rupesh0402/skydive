@@ -326,7 +326,10 @@ function drawAircraft(
 }
 function drawEnemy(e) {
   if (e.x < -60 || e.x > W + 70) return;
-  if (["drone", "rotor", "delta"].includes(e.type)) drawSpecialEnemy(e);
+  if (e.ace) {
+    drawAircraft(e.x, e.y, "fighter", e.color, true, 1.36);
+    label("★ RAPTOR", e.x, e.y - 35, 12, "#fff3c5", "center");
+  } else if (["drone", "rotor", "delta"].includes(e.type)) drawSpecialEnemy(e);
   else drawAircraft(e.x, e.y, e.type, e.color, true);
   if (e.max > 1) {
     rect(ctx, e.x - 15, e.y - e.ry - 9, 30, 3, "#26343b");
@@ -486,7 +489,8 @@ function drawTank(t) {
   if (t.x < -40 || t.x > W + 40) return;
   ctx.save();
   ctx.translate(t.x, t.y);
-  const body = t.friendly ? "#91bca0" : "#a08061",
+  if (t.heavy) ctx.scale(1.88, 1.75);
+  const body = t.heavy ? "#e74731" : t.friendly ? "#91bca0" : "#a08061",
     shadow = t.friendly ? "#395e53" : "#59473e";
   roundRect(-26, -5, 52, 15, 7, "#293d3d", "#182b30");
   for (let x = -18; x <= 18; x += 12) circle(ctx, x, 2, 5, "#66736a", "#b0b3a0");
@@ -771,7 +775,7 @@ function draw() {
   for (const b of game.buildings) drawBuilding(ctx, b);
   for (const c of game.carriers) drawCarrier(ctx, c, game.clock);
   if (game.gate) drawGate(game.gate);
-  for (const soldier of game.troops) drawParatrooper(soldier);
+  drawCrossing();
   for (const t of game.tanks) drawTank(t);
   for (const t of game.support.friendlyTanks) drawTank(t);
   for (const e of game.enemies) drawEnemy(e);
@@ -792,6 +796,7 @@ function draw() {
     circle(ctx, p.x, p.y, p.size, p.color);
   }
   ctx.globalAlpha = 1;
+  drawEncounterHud();
   drawBossHud();
   drawOverlay();
 }

@@ -1,6 +1,6 @@
 # Testing Skyline Flight
 
-Run `node tests/run.cjs` from the project root. The 30 tests run offline with a DOM and Canvas stub. If installed, `@napi-rs/canvas` enables real drawing and sketch pixel checks. The final output reports which mode ran.
+Run `node tests/run.cjs` from the project root. The 35 tests run offline with a DOM and Canvas stub. If installed, `@napi-rs/canvas` enables real drawing and sketch pixel checks. The final output reports which mode ran.
 
 The suite checks fullscreen events, keyboard and touch movement, hangar selection, difficulty, weapons, the designer, terrain, carriers, enemy waves, bosses, support, rescues, weather, pickups, unfair powers, seeded enemy order, support modes, adaptive drops, retry limits, saved scores and a seeded 180-second flight.
 
@@ -20,3 +20,7 @@ The suite checks fullscreen events, keyboard and touch movement, hangar selectio
 - Try a phone in both orientations. Confirm the stick stops on release, hold Fire while steering and check the portrait radar on a tall screen.
 - Watch a boss approach. Buildings should scroll off the left edge. A single INS Vikrant should arrive from the right and fire on the boss before departing.
 - Check the gold rings, the Precision pilot medal and temporary green parachute allies. Verify the separate SOS rescue still works.
+
+- Keep Raptor in view until it calls a pursuit drone. The surviving fighters should withdraw before the escort mission.
+- Check both escort outcomes. Press C or tap Take cover during each red warning, then repeat without covering Echo or bombing Bastion. Check the next boss's escorts.
+- Follow the gold crosshair, bomb Bastion when it turns green and check that destroying its repair drone stops recovery.

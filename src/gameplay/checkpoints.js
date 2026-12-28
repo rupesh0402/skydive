@@ -37,6 +37,8 @@ function approachBoss(dt) {
   if (!a.arrived && a.time <= 8) {
     a.arrived = true;
     a.time = 8;
+    // Leave enough fuel to fly the countdown and line up with the carrier.
+    game.player.fuel = Math.max(game.player.fuel, 30);
     game.mode = "checkpoint";
     input.fire = input.turbo = false;
     recordProgress(false);

@@ -423,17 +423,17 @@ test("Random waves are reproducible by seed and retries increase supplies", () =
   assert.equal(run("game.pickupTimer"), 8);
   assert.equal(run("game.pickups.length"), 1);
 });
-test("Auto calls on visible threats, manual calls wait for input and cooldowns", () => {
+test("Auto dispatches one ally, manual calls wait for input and cooldowns", () => {
   const { run, elements } = createHarness();
   const threats =
     "game.tanks=[makeTank(500)];game.enemies=[makeEnemy('fighter',500,100)];updateSupport(.01)";
   run("reset();" + threats);
   assert.ok(
     run(
-      "game.support.wingCooldown===24&&game.support.tankCooldown===23&&game.support.strikeCooldown===18",
+      "game.support.wingCooldown===24&&game.support.tankCooldown===0&&game.support.strikeCooldown===0",
     ),
   );
-  assert.equal(run("game.projectiles.filter(p=>p.kind==='bomb').length"), 3);
+  assert.equal(run("game.projectiles.filter(p=>p.kind==='bomb').length"), 0);
   elements["support-mode"].click();
   run("reset();" + threats + ";renderHUD()");
   assert.equal(run("game.support.wingmen.length+game.projectiles.length"), 0);
@@ -579,6 +579,69 @@ test("New aircraft pursue, hover and dash independently", () => {
   );
   assert.ok(run("game.enemies[0].baseY>90 && game.enemies[1].x>598 && game.enemies[2].x<751"));
   assert.equal(run("game.projectiles.filter(s=>s.team==='hostile').length"), 3);
+});
+test("Patrol stays on station, Raptor rewards its defeat and survivors retreat", () => {
+  const { run } = createHarness();
+  run(
+    "reset({seed:32});game.waveTimer=0;updateWaves(.01);for(let i=0;i<260;i++)updateCombat(.025)",
+  );
+  assert.ok(run("game.enemies.every(e=>e.x>350&&e.x<W)&&game.projectiles.length>=4"));
+  run("var leader=game.enemies.find(e=>e.ace);hitEnemy(leader,5);hitEnemy(leader,1)");
+  assert.equal(run("game.enemies.filter(e=>e.escort).length"), 1);
+  run("hitEnemy(leader,50);game.waveTimer=1.5;updateWaves(.01)");
+  assert.ok(run("game.shield===1&&game.tally.commanders===1&&game.enemies.every(e=>e.retreat)"));
+});
+test("Bastion locks, fires a barrage and loses repairs when the drone falls", () => {
+  const { run } = createHarness();
+  run(
+    "reset();deployArmor();var armor=game.tanks[0];var bot=game.enemies[0];updateBastion(armor,1.8);game.player.x=400;draw()",
+  );
+  assert.equal(run("armor.lock.x"), 150);
+  run("updateBastion(armor,1);hitEnemy(armor,6);repairArmor(bot,4)");
+  assert.ok(run("game.projectiles.length===3 && armor.hp===armor.max-4"));
+  run("hitEnemy(bot,9);updateCombat(.1)");
+  assert.equal(run("armor.hp"), 14);
+});
+test("Cover orders protect Echo, failure adds a boss escort and success earns supplies", () => {
+  for (const defend of [true, false]) {
+    const { run, window, elements } = createHarness();
+    run("reset();game.wave=2;deployArmor();game.player.fuel=25;");
+    for (let i = 0; i < 720; i++) {
+      run("updateEscort(.025);updateSquad(.025)");
+      if (
+        defend &&
+        run("game.escort.state==='moving'&&game.escort.mortar<=1&&!game.escort.cooldown")
+      ) {
+        run("renderHUD()");
+        if (i < 200) window.emit("keydown", { code: "KeyC" });
+        else elements.cover.click();
+        assert.ok(run("game.escort.cover>0&&!squadCover()"));
+      }
+    }
+    assert.equal(run("game.escort.state"), defend ? "safe" : "lost");
+    assert.equal(run("game.tally.escorts"), defend ? 1 : 0);
+    assert.equal(run("game.shield"), defend ? 2 : 0);
+    run(
+      "game.enemies=[];game.waveTimer=0;game.approach={arrived:true,time:.01,carrier:true};updateWaves(.025)",
+    );
+    assert.equal(run("game.enemies.length"), defend ? 1 : 2);
+    run("hitEnemy(game.boss,game.boss.max*.4)");
+    assert.equal(run("game.enemies.length"), defend ? 3 : 4);
+  }
+});
+test("A low fuel checkpoint preserves a runway reserve on retries", () => {
+  const { run } = createHarness();
+  run("reset();game.player.fuel=1;approachBoss(1);continueFlight();end('test');retryFlight()");
+  assert.equal(run("game.player.fuel"), 30);
+});
+test("A successful bombing run cancels the mortar and clears the extraction route", () => {
+  const { run } = createHarness();
+  run(
+    "reset();deployArmor();game.tanks[0].x=756;game.player.x=660;game.player.y=190;game.tanks[0].hp=5;dropBomb();for(let i=0;i<60;i++)updateProjectiles(.025);for(let i=0;i<480;i++)updateEscort(.025)",
+  );
+  assert.ok(
+    run("game.tally.commanders===1 && game.escort.strength===3 && game.escort.state==='safe'"),
+  );
 });
 test("Long deterministic simulation with real rendering and no NaN state", () => {
   reset();

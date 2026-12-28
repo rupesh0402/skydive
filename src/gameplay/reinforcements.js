@@ -22,9 +22,10 @@ function sailCarrier(deck, dt) {
   } else deck.x -= SPEED * dt;
 }
 function dropSquad() {
-  for (let i = 0; i < 2; i++)
+  for (let i = 0; i < (game.escort ? 3 : 2); i++)
     game.troops.push({
-      x: 315 + i * 106,
+      slot: i,
+      x: game.escort ? crossing.start + i * 26 : 315 + i * 106,
       y: -30 - i * 36,
       life: 9,
       timer: 1 + i * 0.35,
@@ -34,6 +35,21 @@ function dropSquad() {
 }
 function updateSquad(dt) {
   for (const soldier of game.troops) {
+    const s = game.escort;
+    if (s?.state === "moving") {
+      const progress = Math.min(1, s.age / crossing.descent);
+      soldier.x = s.x + (soldier.slot - 1) * 25;
+      soldier.y = lerp(-33 - soldier.slot * 38, 431, progress);
+      soldier.grounded = progress === 1;
+      soldier.life = game.waveTimer - 1.7;
+      soldier.timer -= dt;
+      if (soldier.grounded && !s.cover && soldier.timer <= 0) {
+        const air = nearest(soldier, game.enemies, 550);
+        if (air) aimedShot(soldier, air, 390, "friendly", { kind: "support" });
+        soldier.timer = 2.7 + soldier.slot * 0.3;
+      }
+      continue;
+    }
     soldier.life -= dt;
     soldier.y += 55 * dt;
     soldier.x += (16 * Math.sin(soldier.life * 2 + soldier.phase) - 18) * dt;
