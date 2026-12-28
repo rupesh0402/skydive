@@ -73,6 +73,10 @@ function recordProgress(died) {
   }
   if (before !== pilotRank()) earned.unshift("Promoted to " + pilotRank());
   game.awards = earned;
+  bankRewards();
+  saveCareer();
+}
+function saveCareer() {
   try {
     localStorage.setItem(recordKey, JSON.stringify(career));
     storageAvailable = true;

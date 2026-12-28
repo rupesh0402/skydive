@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="styles/fullscreen.css" />
     <link rel="stylesheet" href="styles/mission.css" />
     <link rel="stylesheet" href="styles/touch.css" />
+    <link rel="stylesheet" href="styles/base.css" />
   </head>
   <body id="app">
     <main class="command">
@@ -26,6 +27,7 @@
           <button id="fullscreen" class="secondary" aria-pressed="false" aria-keyshortcuts="M">
             Fullscreen
           </button>
+          <button id="base-open" aria-haspopup="dialog">Base</button>
           <button id="hangar-open" class="secondary">Hangar</button>
           <button id="open-board" aria-label="Achievement board" title="Achievement board">
             ★
@@ -81,6 +83,7 @@
               <div id="report-score"></div>
               <p id="report-tally"></p>
               <div id="report-awards"></div>
+              <button id="report-base"></button>
               <p id="report-lives"></p>
               <div class="launch-actions">
                 <button id="report-board">Achievements</button
@@ -98,6 +101,7 @@
                 </button>
                 <button id="ready-start" class="primary">Start sortie ↗</button>
               </div>
+              <button id="ready-base">Build your base</button>
               <button id="ready-board">★ Achievement board</button>
             </div>
           </section>
@@ -171,6 +175,72 @@
         </p>
       </footer>
     </main>
+    <dialog id="station" aria-labelledby="station-title">
+      <header class="base-top">
+        <div>
+          <small>SKYLINE / COMMAND</small>
+          <h2 id="station-title">Meridian Air Base</h2>
+        </div>
+        <strong id="credits"></strong>
+        <button id="station-close" aria-label="Close base">✕</button>
+      </header>
+      <div class="base-layout">
+        <section class="base-land">
+          <div class="island" aria-label="Construction sites">
+            <div class="plots">
+              <button id="site-0"><i></i><span id="site-label-0"></span></button>
+              <button id="site-1"><i></i><span id="site-label-1"></span></button>
+              <button id="site-2"><i></i><span id="site-label-2"></span></button>
+              <button id="site-3"><i></i><span id="site-label-3"></span></button>
+              <button id="site-4"><i></i><span id="site-label-4"></span></button>
+              <button id="site-5"><i></i><span id="site-label-5"></span></button>
+            </div>
+          </div>
+          <div class="base-legend">
+            <span id="base-level"></span><span>◆ Linked pair · +1 tier each</span>
+          </div>
+        </section>
+        <section class="blueprints">
+          <small id="plot-name"></small>
+          <h3 id="site-title">Choose a facility</h3>
+          <div id="catalog">
+            <button id="plan-fuel"><i data-type="fuel"></i><span id="plan-name-fuel"></span></button
+            ><button id="plan-armor">
+              <i data-type="armor"></i><span id="plan-name-armor"></span></button
+            ><button id="plan-tower">
+              <i data-type="tower"></i><span id="plan-name-tower"></span></button
+            ><button id="plan-arsenal">
+              <i data-type="arsenal"></i><span id="plan-name-arsenal"></span></button
+            ><button id="plan-clinic">
+              <i data-type="clinic"></i><span id="plan-name-clinic"></span></button
+            ><button id="plan-radar">
+              <i data-type="radar"></i><span id="plan-name-radar"></span>
+            </button>
+          </div>
+          <p id="plan-perk"></p>
+          <p id="plan-pair"></p>
+          <div class="base-tools">
+            <button id="construct" class="primary"></button><button id="move-base">Move</button>
+          </div>
+          <p id="station-status" role="status"></p>
+        </section>
+      </div>
+      <section class="vault">
+        <h3>Artifacts <small>Equip one for the next sortie</small></h3>
+        <div class="tokens">
+          <button id="artifact-0"></button><button id="artifact-1"></button
+          ><button id="artifact-2"></button>
+        </div>
+      </section>
+      <footer class="base-bottom">
+        <div>
+          <span id="save-state"></span><br />Earn credits at checkpoints, boss victories and flight
+          reports.
+        </div>
+        <button id="audio-toggle"></button>
+        <button class="primary" id="station-launch">Launch sortie ↗</button>
+      </footer>
+    </dialog>
     <dialog id="board" aria-labelledby="board-title">
       <div class="dialog-head">
         <h2 id="board-title">Achievement board</h2>
@@ -262,6 +332,8 @@
     </dialog>
     <script src="src/core/fleet.js"></script>
     <script src="src/core/career.js"></script>
+    <script src="src/base/command.js"></script>
+    <script src="src/media/sound.js"></script>
     <script src="src/core/game.js"></script>
     <script src="src/gameplay/checkpoints.js"></script>
     <script src="src/gameplay/reinforcements.js"></script>
@@ -282,6 +354,7 @@
     <script src="src/ui/fullscreen.js"></script>
     <script src="src/ui/hangar.js"></script>
     <script src="src/ui/board.js"></script>
+    <script src="src/base/interface.js"></script>
     <script src="src/main.js"></script>
   </body>
 </html>

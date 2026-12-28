@@ -42,7 +42,11 @@ function choose(items) {
 }
 
 function reset({ seed = Date.now(), mode = "playing" } = {}) {
+  const perks = stationLoadout();
+  sortiePaid = 0;
   Object.assign(game, {
+    perks,
+    payment: 0,
     mode,
     assisted: unfairOn,
     awards: [],
@@ -86,9 +90,9 @@ function reset({ seed = Date.now(), mode = "playing" } = {}) {
     gate: null,
     gateTimer: 4,
     gates: 0,
-    pickupTimer: Math.min(10, dropInterval()),
-    shield: 0,
-    rapid: 0,
+    pickupTimer: Math.min(10, dropInterval()) * (1 - perks.radar),
+    shield: perks.relic === 0 ? 1 : 0,
+    rapid: perks.relic === 1 ? 12 : 0,
     particles: [],
     notice: mode === "ready" ? "Ready for deployment." : "Sortie started — stay alert.",
     noticeTime: 4,
@@ -160,7 +164,10 @@ function damage(amount, source = "Hostile fire") {
     burst(p.x, p.y, "#95e5ed", 8);
     return false;
   }
-  p.health = Math.max(0, p.health - Math.round(amount * game.level.damage * game.plane.damage));
+  p.health = Math.max(
+    0,
+    p.health - Math.round(amount * game.level.damage * game.plane.damage * (1 - game.perks.armor)),
+  );
   burst(p.x, p.y, "#e78b54", 8);
   if (!p.health) end(source);
   return true;
@@ -195,7 +202,7 @@ function movePlayer(dt) {
         notify("Carrier departure — airborne");
       } else {
         p.fuel = Math.min(100, p.fuel + 35 * dt);
-        p.health = Math.min(100, p.health + 30 * dt);
+        p.health = Math.min(100, p.health + 30 * dt * (1 + game.perks.clinic));
         p.bank = lerp(p.bank, 0, Math.min(1, dt * 8));
         return;
       }
@@ -231,7 +238,8 @@ function movePlayer(dt) {
     else end("Ground collision");
   }
   // Even the longest opening sector should reach the refueling checkpoint.
-  if (!p.dock && !unfairOn) p.fuel = Math.max(0, p.fuel - (game.boss ? 3 : 2.25) * dt);
+  if (!p.dock && !unfairOn)
+    p.fuel = Math.max(0, p.fuel - (game.boss ? 3 : 2.25) * dt * (1 - game.perks.fuel));
 }
 function update(dt) {
   if (game.mode !== "playing" || !Number.isFinite(dt) || dt <= 0) return;

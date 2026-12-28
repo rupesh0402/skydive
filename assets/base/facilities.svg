@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="90" viewBox="0 0 720 90">
+<defs>
+<linearGradient id="tin"><stop stop-color="#9cabb6"/><stop offset=".4" stop-color="#f1fcfc"/><stop offset="1" stop-color="#5a6b82"/></linearGradient>
+<g id="tank"><path d="M0 0v27a18 7 0 0 0 36 0V0Z" fill="url(#tin)"/><path d="M0 10q18 13 36 0" stroke="#e48632" fill="none" stroke-width="6"/><ellipse cx="18" rx="18" ry="7" fill="#edf1de"/><ellipse cx="18" rx="12" ry="4" fill="#b5c7c9"/></g>
+<g id="shed"><path fill="#627688" d="M11 39l37-23 58 14v35L67 80 11 65Z"/><path fill="#394b64" d="M67 80V45l39-15v35Z"/><path d="M8 39l39-25 61 15-41 26Z" fill="#bad0d6"/><path d="M8 39l18-20 60 14-19 22Z" fill="#e5eff4"/><path d="M26 19l41-14 40 24-21 4Z" fill="#7798a8"/><path d="M20 64V45l38 10v20Z" fill="#1d2d3e"/><path d="M25 48l27 7m-27 0 27 7" stroke="#60869b" stroke-width="2"/></g>
+<g id="dish"><path d="M10 7q-7 58 55 42Z" fill="#8296ab"/><ellipse cx="41" cy="26" rx="37" ry="10" fill="#effaf7" transform="rotate(34 41 26)"/><path d="M39 28L56 5M25 16L56 5" stroke="#455b72" stroke-width="2"/><circle cx="56" cy="5" r="4" fill="#f05740"/></g>
+</defs>
+<g stroke="#203848" stroke-width="1.4" stroke-linejoin="round">
+<use href="#tank" x="42" y="18"/><use href="#tank" x="16" y="37"/><use href="#tank" x="66" y="42"/>
+<use href="#shed" x="120"/><path d="M147 23l36 9m-43-2 36 9" stroke="#ef952c" stroke-width="6"/>
+<g transform="translate(240)"><path d="M28 73l13-46h34l13 46-32 9Z" fill="url(#tin)"/><path d="M25 18l32-9 33 8v16L57 44l-32-9Z" fill="#28acce"/><path d="M25 18l32 9 33-10-33-8Z" fill="#eae5c9"/><path d="M57 27v17M40 23v16M74 21v18" stroke-width="3"/><path d="M48 53h17v25H48Z" fill="#334b65"/><path d="M63 15V2" stroke-width="3"/><circle cx="63" cy="3" r="3" fill="#ff665c"/></g>
+<use href="#shed" x="360"/><path d="M386 21l50 12m-59 2 49 12" stroke="#ed6735" stroke-width="5"/><path d="M435 66l24-9m-24 2 24-9" stroke="#ffc267" stroke-width="4"/>
+<use href="#shed" x="480"/><path d="M513 34l34 8m-25 4 17-17" stroke="#dc463f" stroke-width="8"/>
+<g transform="translate(600)"><path d="M13 66l42-16 49 9-42 22Z" fill="#91a3b5"/><path d="M13 66v7l49 15 42-22v-7L62 81Z" fill="#495e76"/><path d="M41 64l10-26 15 1 8 24Z" fill="url(#tin)"/><use href="#dish" x="17" y="5"/></g>
+</g></svg>

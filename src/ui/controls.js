@@ -95,6 +95,7 @@ function initControls() {
   addEventListener("keydown", (e) => {
     if (
       designPanel.open ||
+      byId("station").open ||
       byId("board").open ||
       byId("hangar").open ||
       e.target?.matches?.("input, textarea, select") ||

@@ -1,6 +1,6 @@
 # Testing Skyline Flight
 
-Run `node tests/run.cjs` from the project root. The 35 tests run offline with a DOM and Canvas stub. If installed, `@napi-rs/canvas` enables real drawing and sketch pixel checks. The final output reports which mode ran.
+Run `node tests/run.cjs` from the project root. The 40 tests run offline with a DOM and Canvas stub. If installed, `@napi-rs/canvas` enables real drawing and sketch pixel checks. The final output reports which mode ran.
 
 The suite checks fullscreen events, keyboard and touch movement, hangar selection, difficulty, weapons, the designer, terrain, carriers, enemy waves, bosses, support, rescues, weather, pickups, unfair powers, seeded enemy order, support modes, adaptive drops, retry limits, saved scores and a seeded 180-second flight.
 
@@ -24,3 +24,6 @@ The suite checks fullscreen events, keyboard and touch movement, hangar selectio
 - Keep Raptor in view until it calls a pursuit drone. The surviving fighters should withdraw before the escort mission.
 - Check both escort outcomes. Press C or tap Take cover during each red warning, then repeat without covering Echo or bombing Bastion. Check the next boss's escorts.
 - Follow the gold crosshair, bomb Bastion when it turns green and check that destroying its repair drone stops recovery.
+
+- Start with a fresh browser profile. Place a fuel depot and workshop next to each other. Move one away to break the link, swap it back and reload. Check building levels, credits and mute state.
+- Defeat a boss, equip its artifact in Base and launch a new sortie. Check the effect. Retry a checkpoint and confirm that repeated progress does not pay twice.

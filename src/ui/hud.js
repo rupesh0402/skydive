@@ -134,6 +134,7 @@ function showReport() {
   const stopped = game.mode === "checkpoint";
   el("report").hidden = !stopped && game.mode !== "over";
   if (el("report").hidden) return;
+  el("report-base").textContent = "Base · +" + game.payment + " credits";
   const t = game.tally;
   el("report-kicker").textContent = stopped
     ? "CHECKPOINT SAVED · WAVE " + game.wave

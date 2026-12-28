@@ -160,7 +160,7 @@ function dropBomb() {
     damage: 5,
     life: 3.5,
   });
-  p.bombCooldown = unfairOn ? 0.4 : game.plane.bomb;
+  p.bombCooldown = unfairOn ? 0.4 : game.plane.bomb * (1 - game.perks.arsenal);
   tone(260);
   return true;
 }
@@ -334,7 +334,13 @@ function hitEnemy(target, amount) {
       // Clear lingering hostile rounds during the short victory break.
       for (const shot of game.projectiles) if (shot.team === "hostile") shot.dead = true;
       game.player.fuel = Math.min(100, game.player.fuel + 30);
-      notify(name + " defeated · +30 fuel", 4);
+      const relic = recoverRelic(target);
+      bankRewards();
+      saveCareer();
+      notify(
+        (relic ? "Artifact · " + relic : name + " defeated") + " · +" + game.payment + " CR",
+        4,
+      );
       tone(880);
     }
   } else if (target.ace && !target.called && !target.retreat && target.hp <= target.max / 2) {
@@ -415,7 +421,7 @@ function callTank() {
   if (game.mode !== "playing" || game.support.tankCooldown > 0) return false;
   const t = makeTank(Math.max(35, game.player.x - 130), true);
   game.support.friendlyTanks.push(t);
-  game.support.tankCooldown = 23;
+  game.support.tankCooldown = 23 * (1 - game.perks.tower);
   game.support.dispatch = 5;
   notify("Friendly armor deployed — suppressing ground threats");
   tone(340);
@@ -424,7 +430,7 @@ function callTank() {
 function callWingman() {
   if (game.mode !== "playing" || game.support.wingCooldown > 0) return false;
   game.support.wingmen.push({ x: -45, y: game.player.y - 48, life: 9, timer: 0.4 });
-  game.support.wingCooldown = 24;
+  game.support.wingCooldown = 24 * (1 - game.perks.tower);
   game.support.dispatch = 5;
   notify("Wingman inbound — escort active");
   tone(440);
@@ -456,7 +462,7 @@ function callStrike() {
   for (const offset of [-96, 0, 96]) {
     projectile(x + offset, 0, 0, 500, "friendly", { kind: "bomb", radius: 6, damage: 6 });
   }
-  s.strikeCooldown = 18;
+  s.strikeCooldown = 18 * (1 - game.perks.tower);
   game.support.dispatch = 5;
   notify("Airstrike inbound");
   tone(320);

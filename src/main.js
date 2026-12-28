@@ -1,3 +1,4 @@
+initStation();
 initBoard();
 initHangar();
 initFullscreen();

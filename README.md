@@ -4,7 +4,7 @@
 
 An offline, side-scrolling air-combat game. Fly through shifting weather, defend the skyline, rescue stranded pilots, and take on a new boss every third wave.
 
-**No installs · No build step · No external game assets**
+**No installs · No build step · All game assets included**
 
 [▶ Play online](https://rupesh0402.github.io/skydive/) · [Run locally](#play-locally) · [Flight controls](#flight-controls)
 
@@ -26,6 +26,24 @@ An offline, side-scrolling air-combat game. Fly through shifting weather, defend
 Open [`plane-game.html`](plane-game.html) in a modern browser. Choose **Start sortie** for Sunstrike on Normal, or visit the **Hangar** to change aircraft and difficulty. The **Designer** lets you sketch your own plane.
 
 To publish the game on GitHub Pages, set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. The included workflow deploys on pushes to `main`. Once Pages is enabled and the first deployment completes, use the **Play online** link above.
+
+## Meridian Air Base
+
+Select **Build your base** on the launch screen or **Base** during a flight. Select one of six plots, choose a facility and click **Build**. Your first 200 credits cover two buildings. Each type can be built once. Select an existing facility to upgrade it or choose **Move** and tap another site to move or swap for free.
+
+| Linked neighbors | Per tier |
+| --- | --- |
+| Fuel depot + Workshop | 6% lower fuel use and 5% less hull damage |
+| Control tower + Arsenal | 6% shorter support cooldowns and 7% shorter bomb cooldown |
+| Field hospital + Radar array | 20% faster carrier repairs and 8% shorter supply intervals |
+
+Building costs 100 CR. Levels two and three cost 160 and 240 CR. Place partners next to each other horizontally or vertically to give both a bonus tier. For example, a level-one workshop beside a fuel depot reduces damage by 10%.
+
+**Launch a new sortie** to use your upgrades. Opening the base during play pauses the game. Close it and resume to keep the current flight. Checkpoint retries keep the original loadout.
+
+The base receives credits at checkpoints, boss victories and death. Each kill earns 10 CR, with another 40 for a commander and 150 for a boss. Escort Echo for 80, deliver a survivor for 60 or fly through a gate for 15. A retry only earns the amount above your highest payout for that sortie. Scores, the base, sound preference and artifacts share a browser save. A local file and a hosted site can have different saves.
+
+**Artifacts** unlock when you defeat their bosses. Equip one at the base. Citadel plating adds a starting shield, Talon core grants 12 seconds of rapid fire and Hydra lens extends pickup range. Tap an equipped artifact to remove it.
 
 ## Flight controls
 
@@ -123,3 +141,9 @@ Add a stop to the list in [tour.js](src/rendering/tour.js). Its drawing function
 ### Changing the missions
 
 [Encounter rules](src/gameplay/encounters.js) control movement, cover timing, reinforcements and rewards. [Encounter graphics](src/rendering/encounters.js) draw the targeting indicators, crossing and commander health bars. Change the rules first, then check that the visual warning still matches the time players have to react.
+
+## Adding base content and media
+
+- [Base rules](src/base/command.js) define costs, layouts, links, rewards and loadout calculations. [Base controls](src/base/interface.js) connect them to the map. Store permanent state in the career save and copy the relevant effects into the flight at launch.
+- [Island map](assets/base/atoll.svg) and [facility sprites](assets/base/facilities.svg) are local SVG assets. The sprite sheet uses six equal frames. Match the order in [base.css](styles/base.css).
+- [Sound effects](src/media/sound.js) load local recordings only when first used. Add a short clip to `assets/audio/`, register its relative path in `soundFiles` and trigger `playEffect(key)` from a game event. The shared sound preference controls both recordings and arcade tones.

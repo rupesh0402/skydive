@@ -643,6 +643,101 @@ test("A successful bombing run cancels the mortar and clears the extraction rout
     run("game.tally.commanders===1 && game.escort.strength===3 && game.escort.state==='safe'"),
   );
 });
+test("Base construction, adjacency, swaps, upgrades and credit limits", () => {
+  const { run, elements } = createHarness();
+  elements["ready-base"].click();
+  assert.ok(elements.station.open);
+  elements.construct.click();
+  assert.equal(run("station.credits"), 100);
+  assert.equal(run('construct(2,"fuel")'), false);
+  elements["site-1"].click();
+  assert.match(elements["plan-perk"].textContent, /10%/);
+  elements.construct.click();
+  assert.ok(run("station.credits===0 && linked(0) && stationLoadout().fuel===.12"));
+  assert.equal(run('construct(1,"armor")'), false);
+  elements["move-base"].click();
+  elements["site-5"].click();
+  assert.ok(run("!linked(0) && stationLoadout().fuel===.06"));
+  assert.ok(run("relocate(0,5) && station.plots[0].type==='armor'"));
+  assert.ok(
+    run(
+      'station.credits=500; construct(5,"fuel")&&construct(5,"fuel")&&!construct(5,"fuel")&&station.credits===100',
+    ),
+  );
+  elements["station-launch"].click();
+  assert.equal(run("game.perks.fuel"), 0.18);
+  assert.equal(elements.station.open, false);
+});
+test("Existing pilots keep scores and save their base and sound preference", () => {
+  let disk = JSON.stringify({
+    best: [{ score: 920, time: 13 }],
+    recent: [],
+    earned: ["Lifeline"],
+    longest: 13,
+  });
+  const storage = {
+    getItem: () => disk,
+    setItem: (_, v) => {
+      disk = v;
+    },
+  };
+  const h = createHarness(storage);
+  h.run('construct(2,"clinic");toggleSound()');
+  const after = createHarness(storage);
+  assert.ok(
+    after.run(
+      "career.best[0].score===920 && career.earned.includes('Lifeline') && station.plots[2].type==='clinic' && station.credits===100 && station.muted",
+    ),
+  );
+  assert.ok(after.run("readStation({plots:[{level:1,type:'bogus'}],credits:-1}).credits===200"));
+});
+test("Banked rewards survive retries without duplicating credit or changing the current plane", () => {
+  const { run } = createHarness();
+  run(
+    'reset();game.kills=2;end("test");construct(1,"armor");retryFlight();game.kills=2;end("again")',
+  );
+  assert.ok(run("game.payment===0&&station.credits===120&&game.perks.armor===0"));
+  run('retryFlight();game.kills=3;end("test")');
+  assert.ok(run("station.credits===130&&game.payment===10"));
+  run("reset();damage(20)");
+  assert.equal(run("game.player.health"), 81);
+});
+test("Boss artifacts stay locked until recovered, equip one at a time and persist", () => {
+  let disk;
+  const storage = {
+    getItem: () => disk,
+    setItem: (_, v) => {
+      disk = v;
+    },
+  };
+  const { run } = createHarness(storage);
+  assert.equal(run("equipRelic(1)"), false);
+  run("reset();for(let i=0;i<3;i++){game.boss=makeBoss(i,3);hitEnemy(game.boss,999)}");
+  assert.ok(run("station.found.every(Boolean)&&station.credits===680"));
+  assert.ok(run("equipRelic(0);reset();game.shield===1"));
+  assert.ok(run("equipRelic(1);reset();game.shield===0&&game.rapid===12"));
+  run("equipRelic(2)");
+  assert.ok(
+    createHarness(storage).run(
+      "reset();game.pickups=[{kind:'shield',x:205,y:190}];updatePickups(.01);game.shield===2&&game.rapid===0",
+    ),
+  );
+});
+test("Base facilities change actual sortie costs and timers", () => {
+  const { run } = createHarness();
+  run(
+    "station.credits=600;Object.keys(facilities).forEach((type,i)=>construct(i,type));reset();movePlayer(.2);callTank();dropBomb();game.pickupTimer=0;updatePickups(.01)",
+  );
+  assert.ok(
+    run(
+      "game.support.tankCooldown<23 && game.player.bombCooldown<game.plane.bomb && game.pickupTimer<12 && game.player.fuel>99.55",
+    ),
+  );
+  run(
+    "game.carriers=[makeCarrier(80)];game.player.dock=game.carriers[0].id;game.player.dockOffset=70;input.y=LAND_Y;game.player.health=40;movePlayer(.1)",
+  );
+  assert.ok(run("game.player.health>43"));
+});
 test("Long deterministic simulation with real rendering and no NaN state", () => {
   reset();
   run("reset({seed:2026});toggleUnfair();input.fire=true;");

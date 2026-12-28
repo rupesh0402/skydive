@@ -19,7 +19,7 @@ function dropInterval() {
 function updatePickups(dt) {
   game.pickupTimer -= dt;
   if (game.pickupTimer <= 0) {
-    game.pickupTimer = dropInterval();
+    game.pickupTimer = dropInterval() * (1 - game.perks.radar);
     game.pickups.push({
       x: W + 20,
       y: random(80, 310),
@@ -35,7 +35,7 @@ function updatePickups(dt) {
         pickup.y += ((game.player.y - pickup.y) / d) * 210 * dt;
       }
     }
-    if (dist(pickup, game.player) < 31) {
+    if (dist(pickup, game.player) < (game.perks.relic === 2 ? 68 : 31)) {
       if (pickup.kind === "shield") game.shield = Math.max(game.shield, 2);
       if (pickup.kind === "weapon") game.rapid = 10;
       if (pickup.kind === "fuel") game.player.fuel = Math.min(100, game.player.fuel + 33);
@@ -179,30 +179,6 @@ function updateWeather(dt) {
     w.strike = null;
     w.nextStrike = 3.3;
   }
-}
-let audio = null;
-function unlockAudio() {
-  // Sound effects are optional; Safari/unsupported audio must not block play.
-  try {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    if (!audio && Audio) audio = new Audio();
-    if (audio?.state === "suspended") audio.resume().catch(() => {});
-  } catch {}
-}
-function tone(frequency) {
-  if (!audio || audio.state !== "running") return;
-  try {
-    const o = audio.createOscillator(),
-      g = audio.createGain();
-    o.frequency.value = frequency;
-    o.type = "triangle";
-    g.gain.setValueAtTime(0.028, audio.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.11);
-    o.connect(g);
-    g.connect(audio.destination);
-    o.start();
-    o.stop(audio.currentTime + 0.11);
-  } catch {}
 }
 function burst(x, y, color = "#f2a85f", count = 12) {
   for (let i = 0; i < count; i++) {
