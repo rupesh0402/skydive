@@ -19,4 +19,16 @@
 <text x="105" y="422" font-family="monospace" font-weight="bold" font-size="19" fill="#ebecd4">09</text>
 <use href="#plane" x="177" y="415"/><use href="#plane" x="257" y="415"/><use href="#plane" x="579" y="415"/>
 <use href="#trees" x="99" y="77"/><use href="#trees" x="215" y="50"/><use href="#trees" x="279" y="36"/><use href="#trees" x="531" y="51"/><use href="#trees" x="582" y="49"/><use href="#trees" x="659" y="84"/><use href="#trees" x="53" y="253"/><use href="#trees" x="42" y="277"/><use href="#trees" x="669" y="269"/><use href="#trees" x="681" y="248"/><use href="#trees" x="117" y="461"/><use href="#trees" x="155" y="470"/><use href="#trees" x="449" y="465"/><use href="#trees" x="632" y="465"/>
+<defs>
+ <radialGradient id="lamp"><stop stop-color="#fff9bd"/><stop offset=".24" stop-color="#ffbc49" stop-opacity=".74"/><stop offset="1" stop-color="#ffab21" stop-opacity="0"/></radialGradient>
+ <linearGradient id="night" x2=".2" y2="1"><stop stop-color="#121148" stop-opacity=".72"/><stop offset="1" stop-color="#052451" stop-opacity=".36"/></linearGradient>
+ <pattern id="lights" width="40" height="24" patternUnits="userSpaceOnUse"><circle cx="18" cy="12" r="12" fill="url(#lamp)"/><circle cx="18" cy="12" r="2.5" fill="#fffbdc"/></pattern>
+ <g id="peak"><path d="M0 60L44 0 96 60Z" fill="#253d58"/><path d="M0 60L44 0 33 39 43 60Z" fill="#7f93b1"/><path d="M26 25L44 0 66 25 44 16 39 23 35 18Z" fill="#e1efff"/></g>
+</defs>
+<use href="#peak" x="104" y="15"/><use href="#peak" x="169" y="5"/><use href="#peak" x="560" y="7"/>
+<use href="#trees" x="178" y="62"/><use href="#trees" x="147" y="67"/><use href="#trees" x="617" y="55"/>
+<rect width="760" height="530" fill="url(#night)"/>
+<path d="M110 392L238 403V428L110 438ZM650 392L522 403V428L650 438Z" fill="#b6faff" opacity=".13"/>
+<rect width="658" height="24" x="50" y="360" fill="url(#lights)"/><rect width="658" height="24" x="50" y="444" fill="url(#lights)"/>
+<rect width="605" height="24" x="70" y="184" fill="url(#lights)"/>
 </svg>

@@ -96,3 +96,119 @@ function drawGate(g) {
   roundRect(g.x - 31, g.y + 44, 62, 17, 5, "#5c360bbc");
   label("+350", g.x, g.y + 57, 12, "#ffe585", "center");
 }
+
+function drawFlagship(b, color) {
+  if (b.type === "ship") {
+    poly(
+      ctx,
+      [
+        [-90, -7],
+        [92, -7],
+        [66, 30],
+        [-69, 30],
+      ],
+      "#223852",
+      "#aac7ce",
+    );
+    rect(ctx, -74, 9, 146, 6, "#ac3d34");
+    rect(ctx, -35, -24, 57, 17, color);
+    rect(ctx, -19, -37, 34, 14, "#283e53");
+    rect(ctx, -16, -34, 28, 5, "#ffb459");
+    line(ctx, -8, -37, -8, -58, "#b8cedd", 3);
+    line(ctx, -20, -49, 5, -49, "#b8cedd", 3);
+    for (const x of [-55, 49]) {
+      circle(ctx, x, -9, 10, color);
+      line(ctx, x, -12, x + 25, -23, "#b1bfcf", 5);
+    }
+    for (let i = 0; i < 12; i++)
+      rect(ctx, -85 + i * 14, 30 + Math.sin(i + b.age * 6) * 2, 11, 3, "#c4ffff");
+  } else {
+    poly(
+      ctx,
+      [
+        [-80, -24],
+        [15, -9],
+        [10, 10],
+        [-75, -13],
+      ],
+      color,
+    );
+    circle(ctx, -70, -18, 13, null, "#ccdbdc", 2);
+    ctx.save();
+    ctx.translate(-70, -18);
+    ctx.rotate(b.age * 19);
+    line(ctx, -12, 0, 12, 0, "white", 3);
+    ctx.restore();
+    rect(ctx, -3, -33, 6, 22, "#223345");
+    const rotor = 72 * Math.cos(b.age * 28);
+    line(ctx, -rotor, -33, rotor, -33, "#f4e8dc", 4);
+    poly(
+      ctx,
+      [
+        [-34, -15],
+        [29, -19],
+        [60, 2],
+        [47, 18],
+        [-20, 19],
+      ],
+      color,
+      "#162c35",
+    );
+    poly(
+      ctx,
+      [
+        [14, -14],
+        [28, -14],
+        [49, 0],
+        [16, 0],
+      ],
+      "#142c43",
+      "#83e4ff",
+    );
+    for (const x of [-14, 31]) line(ctx, x, 16, x, 25, "#142c43", 4);
+    line(ctx, -24, 25, 45, 25, "#172837", 4);
+  }
+}
+function drawShore() {
+  const shore = game.sea ? Math.max(0, (((game.approach?.time || 0) - 6.5) * W) / 2.5) : W;
+  if (!shore) return;
+  rect(ctx, 0, GROUND, shore, 40, mission().night ? "#182136" : "#425950");
+  rect(ctx, 0, GROUND, shore, 5, "#76ab63");
+  for (let x = -((game.distance * 10) % 65); x < shore - 30; x += 65)
+    rect(ctx, x, 480, 30, 3, "#ffc973");
+}
+function drawNight() {
+  const sky = ctx.createLinearGradient(0, 0, 0, 460);
+  sky.addColorStop(0, "#020b28");
+  sky.addColorStop(0.6, "#192558e6");
+  sky.addColorStop(1, "#91376da8");
+  rect(ctx, 0, 0, W, 460, sky);
+  for (let i = 0; i < 92; i++)
+    circle(ctx, (i * 137) % 900, (i * i * 17) % 234, i % 3 === 0 ? 1.1 : 0.6, "#ebfcff");
+  circle(ctx, 716, 97, 23, "#fff3d6");
+}
+function drawSight() {
+  const p = game.player;
+  circle(ctx, p.x - 22, p.y - 8, 3, "#ff5441");
+  circle(ctx, p.x - 14, p.y + 12, 3, "#54ffc0");
+  const beam = ctx.createLinearGradient(p.x + 27, 0, p.x + 265, 0);
+  beam.addColorStop(0, "#cdffff94");
+  beam.addColorStop(1, "#9beaff00");
+  poly(
+    ctx,
+    [
+      [p.x + 27, p.y],
+      [p.x + 265, p.y - 32],
+      [p.x + 265, p.y + 32],
+    ],
+    beam,
+  );
+  const target = nearest(
+    p,
+    [...game.enemies, game.boss].filter((t) => t && t.x > p.x + 32 && Math.abs(p.y - t.y) < t.ry),
+  );
+  if (target) {
+    line(ctx, p.x + 38, p.y, target.x, p.y, "#62ffcc94");
+    circle(ctx, target.x, p.y, 10, null, "#7bffcb", 2);
+  }
+}

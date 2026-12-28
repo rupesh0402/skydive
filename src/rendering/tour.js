@@ -18,7 +18,7 @@ function arch(x, y, w, h, color) {
   ctx.fill();
 }
 function eiffel() {
-  const iron = "#294564";
+  const iron = mission().night ? "#ffd682" : "#294564";
   for (const sign of [-1, 1]) {
     const levels = [
       [97, 0],
@@ -276,9 +276,10 @@ function rio() {
 }
 const tourStride = 1620;
 function tourPosition() {
+  if (game.stage === 1) return { index: 0, x: 660 - 155 * Math.sin(game.clock * 0.1) };
   const progress = game.distance * 6.5 + 590;
   return {
-    index: Math.floor(progress / tourStride) % stops.length,
+    index: (mission().stop + Math.floor(progress / tourStride)) % stops.length,
     x: 1250 - (progress % tourStride),
   };
 }

@@ -26,8 +26,8 @@ function initControls() {
   };
   function start() {
     clear();
-    if (game.mode === "checkpoint") continueFlight();
-    else if (game.mode === "over") retryFlight();
+    if (game.mode === "flyout") return;
+    if (game.mode === "over") retryFlight();
     else return launchSortie();
     draw();
     renderHUD();

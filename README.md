@@ -2,7 +2,7 @@
 
 ### Scramble, take off, and make every run count.
 
-An offline, side-scrolling air-combat game. Fly through shifting weather, defend the skyline, rescue stranded pilots, and take on a new boss every third wave.
+An offline, side-scrolling air-combat game. Fly through shifting weather, defend the skyline, rescue stranded pilots, and take on six missions with up to three bosses each.
 
 **No installs · No build step · All game assets included**
 
@@ -37,11 +37,11 @@ Select **Build your base** on the launch screen or **Base** during a flight. Sel
 | Control tower + Arsenal | 6% shorter support cooldowns and 7% shorter bomb cooldown |
 | Field hospital + Radar array | 20% faster carrier repairs and 8% shorter supply intervals |
 
-Building costs 100 CR. Levels two and three cost 160 and 240 CR. Place partners next to each other horizontally or vertically to give both a bonus tier. For example, a level-one workshop beside a fuel depot reduces damage by 10%.
+Building costs 100 CR. The next five tiers cost 160, 240, 400, 650 and 950 CR. Place partners next to each other horizontally or vertically to give both a bonus tier. For example, a level-one workshop beside a fuel depot reduces damage by 10%.
 
 **Launch a new sortie** to use your upgrades. Opening the base during play pauses the game. Close it and resume to keep the current flight. Checkpoint retries keep the original loadout.
 
-The base receives credits at checkpoints, boss victories and death. Each kill earns 10 CR, with another 40 for a commander and 150 for a boss. Escort Echo for 80, deliver a survivor for 60 or fly through a gate for 15. A retry only earns the amount above your highest payout for that sortie. Scores, the base, sound preference and artifacts share a browser save. A local file and a hosted site can have different saves.
+The base receives credits at boss victories and death. Each kill earns 10 CR, with another 40 for a commander and 150 for a boss. Escort Echo for 80, deliver a survivor for 60 or fly through a gate for 15. A retry only earns the amount above your highest payout for that sortie. Scores, the base, sound preference and artifacts share a browser save. A local file and a hosted site can have different saves.
 
 **Artifacts** unlock when you defeat their bosses. Equip one at the base. Citadel plating adds a starting shield, Talon core grants 12 seconds of rapid fire and Hydra lens extends pickup range. Tap an equipped artifact to remove it.
 
@@ -73,7 +73,7 @@ Launching a sortie requests fullscreen and landscape orientation on supported to
 
 **Countering Bastion.** Move away from the red targeting line before its three shells fire. Destroy the repair drone to stop it restoring two armor every four seconds. Move your aircraft until the gold bomb sight turns green, then press **Q** or tap **Ground strike**. Destroying Bastion stops its attacks on Echo. A regular airstrike helps soften it up.
 
-Earn **Guardian** by extracting Echo and **Head hunter** by defeating two commanders in a flight. The checkpoint report tracks both goals.
+Earn **Guardian** by extracting Echo and **Head hunter** by defeating two commanders in a flight. The debrief tracks both goals.
 
 ### World tour
 
@@ -89,7 +89,9 @@ Fly past the Eiffel Tower, Great Wall, Taj Mahal, Petra, Colosseum, Machu Picchu
 
 Hover near a parachuting survivor until the rescue ring fills, then deliver them to a carrier for **1,000 points**. Landing on a carrier repairs and refuels your jet; press **↑** to take off. Watch for gusts, fog, and marked lightning lanes.
 
-Bosses arrive every third wave. Checkpoints pause the action before each boss, and each sortie gives you **three retries**. Checkpoints restore fuel to at least 30%. A retry restores the checkpoint with a shield and brief protection.
+Select a level on the launch screen. Every level starts on land, crosses the coast and ends with one to three bosses offshore. Tanks and airstrikes stay on land. Land on Vikrant for repairs, then strafe ships low or bomb their decks. On night sorties the green sight shows an aligned target. At 20% hull or below incoming damage drops by 55% before rounding. Ground crashes are still fatal.
+
+The level start is your checkpoint. **Three retries** grant a shield and brief protection, then the level starts fresh. The final kill triggers an automatic flyout and debrief. Complete the optional challenge for 1,500 extra points. The first five clears each unlock a jet in Hangar. Mission definitions and bonus conditions live in [campaign.js](src/core/campaign.js).
 
 **Unfair mode** is optional and starts OFF. Switch it on for infinite fuel, invincibility, rapid fire, gradual repair, a pickup magnet, black hole (**B**), boss freeze (**F**), and turbo (**Shift**). Unfair runs are labeled in your records.
 
@@ -97,7 +99,7 @@ Bosses arrive every third wave. Checkpoints pause the action before each boss, a
 
 | Aircraft | Good for | Tradeoff |
 | --- | --- | --- |
-| **Sunstrike** | Learning the controls | Balanced |
+| **Sunstrike** | Sustained fire | Fastest cannon |
 | **Blue Comet** | Dodging at top speed | Takes 15% more damage |
 | **Nightfall** | Frequent bombing runs | Slower flight |
 | **Redline** | Sustained cannon fire | Takes 25% more damage |

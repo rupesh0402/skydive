@@ -282,3 +282,42 @@
 .mission-row [hidden] {
   display: none !important;
 }
+#mission-select {
+  background: #0b2635;
+  color: #ffe4a4;
+  font: 700 16px system-ui;
+  border: 1px solid #9b8256;
+  border-radius: 8px;
+  padding: 7px;
+  max-width: 100%;
+}
+/* Keep the objective slot stable while Echo swaps orders for a button. */
+.mission-row {
+  height: 64px;
+  overflow: hidden;
+}
+.mission-row > div {
+  min-width: 0;
+  overflow: hidden;
+}
+.fullscreen .mission-row {
+  height: 44px;
+}
+#cover:not([hidden]) {
+  padding: 2px;
+  font-size: 12px;
+  white-space: normal;
+}
+@media (max-width: 700px), (pointer: coarse) and (orientation: landscape) and (max-height: 600px) {
+  .mission-row,
+  .fullscreen .mission-row {
+    height: 78px;
+    grid-template-rows: 36px 26px;
+    gap: 2px;
+    padding: 4px;
+  }
+  .fullscreen .mission-row {
+    height: 70px;
+    padding: 2px;
+  }
+}

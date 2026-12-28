@@ -12,7 +12,7 @@ const relics = [
   { name: "Talon core", bonus: "Start with 12s rapid fire" },
   { name: "Hydra lens", bonus: "Wider pickup range" },
 ];
-const buildingCosts = [100, 160, 240];
+const buildingCosts = [100, 160, 240, 400, 650, 950];
 function readStation(data) {
   const plots = Array(6).fill(null);
   const seen = new Set();
@@ -24,7 +24,7 @@ function readStation(data) {
       seen.has(site.type) ||
       !Number.isInteger(site.level) ||
       site.level < 1 ||
-      site.level > 3
+      site.level > buildingCosts.length
     )
       continue;
     plots[i] = { type: site.type, level: site.level };
@@ -108,7 +108,7 @@ function bankRewards() {
 }
 function recoverRelic(boss) {
   const i = BOSS_TYPES.findIndex((b) => b.type === boss.type);
-  if (i < 0 || station.found[i]) return "";
+  if (i < 0 || !relics[i] || station.found[i]) return "";
   station.found[i] = true;
   return relics[i].name;
 }

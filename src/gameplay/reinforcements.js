@@ -3,7 +3,7 @@ function deployVikrant() {
   const deck = makeCarrier(W + 24);
   Object.assign(deck, { vikrant: true, w: 314, station: 10, salvo: 1 });
   game.carriers.push(deck);
-  notify("INS Vikrant inbound · Land for repairs", 4);
+  notify("Vikrant · Deck open. Land for repairs!", 4);
 }
 function sailCarrier(deck, dt) {
   if (deck.vikrant && deck.station > 0 && deck.x <= 160) {

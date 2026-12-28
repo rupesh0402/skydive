@@ -4,6 +4,9 @@ function initHangar() {
   let index = 0;
   function show() {
     const plane = fleet[index];
+    el("launch-jet").disabled = index > career.cleared;
+    el("launch-jet").textContent =
+      index > career.cleared ? "Clear level " + index + " to unlock" : "Launch " + plane.name;
     el("plane-name").textContent = plane.name;
     el("plane-role").textContent = plane.role + " · " + (index + 1) + " / " + fleet.length;
     el("plane-stats").textContent =
@@ -50,6 +53,7 @@ function initHangar() {
   });
   el("hangar-close").addEventListener("click", () => dialog.close());
   el("launch-jet").addEventListener("click", () => {
+    if (index > career.cleared) return;
     selectedPlane = index;
     presetActive = true;
     difficulty = el("difficulty").value;

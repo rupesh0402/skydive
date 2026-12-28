@@ -90,9 +90,9 @@ function drawEncounterHud() {
   const tank = game.tanks.find((t) => t.heavy && !t.dead && !t.retreat);
   if (game.sectorClear > 0) {
     roundRect(281, 85, 338, 65, 8, "#042636ee", "#73efc2");
-    label("SECTOR " + game.wave / 3 + " SECURED", 450, 112, 20, "#88ffda", "center");
+    label("BOSS " + game.tally.bosses + " DOWN", 450, 112, 20, "#88ffda", "center");
     label(
-      "+30 fuel · Next sector in " + Math.ceil(game.sectorClear) + "s",
+      "+30 fuel · Regroup in " + Math.ceil(game.sectorClear) + "s",
       450,
       135,
       14,

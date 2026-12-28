@@ -24,14 +24,20 @@ function tone(frequency) {
 }
 
 // Local recordings load on demand. Never block gameplay on decoding or autoplay.
-const soundFiles = { construction: "assets/audio/construct.wav" };
+const soundFiles = {
+  cannon: "assets/audio/cannon.wav",
+  bomb: "assets/audio/bomb.wav",
+  boss: "assets/audio/boss.wav",
+  construction: "assets/audio/construct.wav",
+};
 const clips = new Map();
 function playEffect(key) {
   if (station.muted || !soundFiles[key] || !window.Audio) return;
   try {
     if (!clips.has(key)) clips.set(key, new window.Audio(soundFiles[key]));
     const clip = clips.get(key);
-    clip.volume = 0.48;
+    if (key === "cannon" && !clip.paused && clip.currentTime < 0.34) return;
+    clip.volume = key === "cannon" ? 0.19 : 0.48;
     clip.currentTime = 0;
     clip.play()?.catch(() => {});
   } catch {

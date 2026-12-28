@@ -13,7 +13,7 @@ function renderHUD() {
   el("fuel-bar").style.width = p.fuel + "%";
   el("hull-bar").style.background = p.health < 25 ? "#ed796d" : "";
   el("fuel-bar").style.background = p.fuel < 20 ? "#ed796d" : "";
-  el("wave").textContent = String(Math.max(1, game.wave)).padStart(2, "0");
+  el("wave").textContent = String(game.stage + 1).padStart(2, "0");
   el("score").textContent = game.points.toLocaleString("en-US");
   el("distance").textContent = Math.floor(game.distance).toLocaleString("en-US");
   el("hits").textContent = game.kills + " / ×" + Math.max(1, game.combo);
@@ -33,8 +33,8 @@ function renderHUD() {
         : p.fuel <= 0
           ? "OUT OF FUEL"
           : "IN FLIGHT"
-      : game.mode === "checkpoint"
-        ? "CHECKPOINT"
+      : game.mode === "complete"
+        ? "LEVEL CLEAR"
         : game.mode === "over"
           ? "SORTIE ENDED"
           : game.mode === "paused"
@@ -68,7 +68,7 @@ function renderHUD() {
               : "Take cover · C";
   }
   el("objective").textContent = game.boss
-    ? "Defeat " + game.boss.name
+    ? game.tally.bosses + 1 + "/" + mission().bosses.length + " · " + game.boss.name
     : game.approach
       ? "Prepare for boss"
       : team?.state === "moving"
@@ -86,6 +86,9 @@ function renderHUD() {
                 "/" +
                 game.objective +
                 ")";
+  if (game.mode === "ready") el("objective").textContent = mission().challenge + " · +1500";
+  if (game.mode === "complete" || game.mode === "flyout")
+    el("objective").textContent = "Airspace secured";
   const notice =
     game.noticeTime > 0
       ? game.notice
@@ -94,9 +97,10 @@ function renderHUD() {
         : "Ready for deployment.";
   if (el("notification").textContent !== notice) el("notification").textContent = notice;
   showReport();
+  el("start").disabled = game.mode === "flyout";
   el("start").textContent =
-    game.mode === "checkpoint"
-      ? "Continue"
+    game.mode === "complete"
+      ? nextAction()
       : game.mode === "ready"
         ? "Start sortie ↗"
         : game.mode === "over"
@@ -111,11 +115,12 @@ function renderHUD() {
     ["strike", "Strike", s.strikeCooldown],
     ["tank", "Tank", s.tankCooldown],
   ]) {
-    const time = seconds > 0 ? Math.ceil(seconds) + "s" : "Ready";
-    timers.push(label + " " + time);
+    const offline = game.sea && (id === "tank" || id === "strike");
+    const time = offline ? "Land only" : seconds > 0 ? Math.ceil(seconds) + "s" : "Ready";
+    if (!offline) timers.push(label + " " + time);
     el(id + "-status").textContent = time;
     el(id + "-support").hidden = autoSupport;
-    el(id + "-support").disabled = !playing || seconds > 0;
+    el(id + "-support").disabled = offline || !playing || seconds > 0;
   }
   el("support-timers").hidden = !autoSupport;
   el("support-timers").textContent = timers.join(" · ");
@@ -131,19 +136,25 @@ function renderHUD() {
   el("turbo").disabled = !playing || !unfairOn;
 }
 function showReport() {
-  const stopped = game.mode === "checkpoint";
+  const stopped = game.mode === "complete";
   el("report").hidden = !stopped && game.mode !== "over";
   if (el("report").hidden) return;
-  el("report-base").textContent = "Base · +" + game.payment + " credits";
+  el("report-base").textContent = "Base · " + sortiePaid + " CR this sortie";
   const t = game.tally;
   el("report-kicker").textContent = stopped
-    ? "CHECKPOINT SAVED · WAVE " + game.wave
+    ? "LEVEL CLEAR · " + mission().name
     : "SORTIE ENDED · " + game.reason;
   el("report-title").textContent = stopped
-    ? "Prepare for wave " + (game.wave + 1)
+    ? game.stage === missions.length - 1
+      ? "Campaign complete"
+      : game.unlock || "Mission accomplished"
     : pilotRank() + (game.placing ? " · #" + game.placing + " high score" : "");
   el("report-score").textContent =
-    game.points.toLocaleString() + " pts · Wave " + game.wave + " · " + flightTime(game.clock);
+    game.points.toLocaleString() +
+    " pts · Level " +
+    (game.stage + 1) +
+    " · " +
+    flightTime(game.clock);
   el("report-awards").textContent = game.awards.map((name) => "★ " + name).join(" · ");
   el("report-tally").textContent =
     t.jets +
@@ -162,20 +173,15 @@ function showReport() {
     t.escorts +
     " squads saved";
   el("report-lives").textContent = stopped
-    ? (game.escort?.state === "safe"
-        ? "Echo safe · Shield secured"
-        : game.escort?.state === "lost"
-          ? "Echo lost · Extra boss escort"
-          : "Vikrant inbound") +
-      " · " +
-      retries +
-      " retries left"
+    ? (game.bonus ? "+1,500 · " : "Missed · ") +
+      mission().challenge +
+      " · Next: " +
+      missions[missionIndex].name
     : retries
-      ? "Return to " +
-        (checkpoint.state.wave ? "wave " + (checkpoint.state.wave + 1) : "launch") +
-        " · " +
-        retries +
-        " retries left"
-      : "Retries spent · Restart from the beginning";
-  el("proceed").textContent = stopped ? "Continue" : retries ? "Fly again" : "Restart";
+      ? "Retry level " + (game.stage + 1) + " · " + retries + " left"
+      : "Restart level with a fresh loadout";
+  el("proceed").textContent = stopped ? nextAction() : retries ? "Fly again" : "Restart";
+}
+function nextAction() {
+  return game.stage === missions.length - 1 ? "Replay campaign" : "Next level ↗";
 }

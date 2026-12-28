@@ -86,7 +86,7 @@ function updateRescue(dt) {
     p = game.player;
   if (r.state === "waiting" || r.state === "complete" || r.state === "missed") {
     r.next -= dt;
-    if (r.next <= 0) spawnRescue();
+    if (!game.sea && r.next <= 0) spawnRescue();
     return;
   }
   if (r.state === "carrying") {
@@ -212,7 +212,8 @@ function updateEffects(dt) {
 function updateGates(dt) {
   if (!game.gate && !game.boss && !game.approach && (game.gateTimer -= dt) <= 0) {
     game.gate = { x: W + 50, y: 115 + ((game.wave * 53) % 112) };
-    game.gateTimer = 15;
+    // Keep three passes reachable before the coast even on the shortest duel.
+    game.gateTimer = game.stage === 1 ? 4 : 8;
   }
   const g = game.gate;
   if (!g) return;

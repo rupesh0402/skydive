@@ -24,27 +24,21 @@ function retryFlight() {
   game.pickupTimer = Math.min(game.pickupTimer, dropInterval() / 2);
   game.shield = Math.max(game.shield, 1);
   continueFlight();
-  notify("Checkpoint restored · " + retries + " retries left");
+  notify("Level restored · " + retries + " retries left");
 }
 function approachBoss(dt) {
-  // A radio rendezvous works at any altitude, including while docked.
   if (!game.approach) {
-    game.approach = { time: 9, carrier: false, arrived: false };
-    tone(330);
+    game.sea = true;
+    game.tanks = [];
+    game.support.friendlyTanks = [];
+    game.troops = [];
+    game.approach = { time: game.tally.bosses ? 4 : 9, carrier: game.tally.bosses > 0 };
+    game.player.fuel = Math.max(game.player.fuel, 35);
+    playEffect("boss");
+    notify("Atlas · Contact offshore. Break formation!");
   }
   const a = game.approach;
   a.time -= dt;
-  if (!a.arrived && a.time <= 8) {
-    a.arrived = true;
-    a.time = 8;
-    // Leave enough fuel to fly the countdown and line up with the carrier.
-    game.player.fuel = Math.max(game.player.fuel, 30);
-    game.mode = "checkpoint";
-    input.fire = input.turbo = false;
-    recordProgress(false);
-    saveCheckpoint();
-    return;
-  }
   if (!a.carrier && a.time <= 6.5) {
     a.carrier = true;
     deployVikrant();

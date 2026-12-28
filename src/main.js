@@ -1,3 +1,4 @@
+initCampaign();
 initStation();
 initBoard();
 initHangar();
@@ -12,7 +13,7 @@ game.buildings.push(
   makeBuilding("tower", 320),
   makeBuilding("hangar", 695),
 );
-game.carriers.push(makeCarrier(460));
+
 draw();
 renderHUD();
 let last = 0,
@@ -29,7 +30,7 @@ function frame(now) {
   const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
   last = now;
   // Static menus keep their DOM intact between button presses.
-  if (["ready", "checkpoint", "over"].includes(game.mode)) {
+  if (["ready", "complete", "over"].includes(game.mode)) {
     requestAnimationFrame(frame);
     return;
   }

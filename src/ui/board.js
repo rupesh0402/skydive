@@ -32,8 +32,7 @@ function showBoard() {
         row.score.toLocaleString() +
         " pts · " +
         flightTime(row.time) +
-        " · Wave " +
-        row.wave +
+        (row.stage ? " · Level " + row.stage : " · Wave " + row.wave) +
         " · " +
         row.difficulty +
         (row.assisted ? " · Unfair" : ""),

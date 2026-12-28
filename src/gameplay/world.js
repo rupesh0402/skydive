@@ -37,21 +37,10 @@ function makeCarrier(x = W + 45) {
 }
 function updateWorld(dt) {
   game.worldTimer -= dt;
-  // Reserve the approach upstream. Existing objects always scroll away naturally.
-  const beforeBoss = game.wave % 3 === 2;
-  const flagship = game.carriers.some((c) => c.vikrant);
-  const openWater = game.approach || flagship || (beforeBoss && game.waveTimer < 1);
-  if (game.worldTimer <= 0 && !openWater) {
-    const index = game.worldSequence++;
-    if (index % 4 === 3 && !(beforeBoss && game.waveTimer < 9) && !game.carriers.length) {
-      game.carriers.push(makeCarrier());
-      game.worldTimer = 4.1; // extra runway clearance after a carrier
-    } else {
-      // Rotate through all styles, with deterministic size variation.
-      const type = BUILDING_TYPES[(index - Math.floor(index / 4)) % BUILDING_TYPES.length];
-      game.buildings.push(makeBuilding(type));
-      game.worldTimer = 3.0;
-    }
+  // Leave the road clear for the last seconds of the ground operation.
+  if (game.worldTimer <= 0 && !game.sea && !(game.wave === 2 && game.waveTimer < 9.5)) {
+    game.buildings.push(makeBuilding(BUILDING_TYPES[game.worldSequence++ % BUILDING_TYPES.length]));
+    game.worldTimer = 3;
   }
   for (const b of game.buildings) b.x -= SPEED * dt;
   for (const c of game.carriers) sailCarrier(c, dt);

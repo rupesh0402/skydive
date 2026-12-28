@@ -123,7 +123,7 @@ test("Start, touch scaling, arrow steering, pause and restart", () => {
 });
 test("Hangar previews, launch stats, restart and custom sketch retention", () => {
   const { elements, run, window } = createHarness();
-  run("hasSketch=true");
+  run("hasSketch=true;career.cleared=5");
   assert.ok(run("fleet.length") >= 6);
   for (let i = 0; i < run("fleet.length"); i++) {
     elements["hangar-open"].click();
@@ -262,11 +262,11 @@ test("All eight aircraft have distinct stats; waves spawn tanks and rotate boss 
   );
   equal("game.boss.type", "citadel");
   run(
-    "game.boss=null;game.wave=5;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)",
+    "game.boss=null;game.stage=2;game.wave=2;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)",
   );
   equal("game.boss.type", "talon");
   run(
-    "game.boss=null;game.wave=8;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)",
+    "game.boss=null;game.stage=3;game.tally.bosses=1;game.wave=2;game.waveTimer=0;game.approach={time:.05,arrived:true,carrier:true};updateWaves(.1)",
   );
   equal("game.boss.type", "hydra");
 });
@@ -442,17 +442,13 @@ test("Auto dispatches one ally, manual calls wait for input and cooldowns", () =
   run("for(let i=0;i<35;i++){updateCombat(.025);updateProjectiles(.025)}");
   assert.equal(run("game.tally.tanks"), 1);
 });
-test("Checkpoint pauses, carrier precedes boss, three restores then a new run", () => {
+test("Continuous approach, carrier precedes boss, three restores then a new run", () => {
   const { run, tick, elements } = createHarness();
   run(
     "reset({seed:123});game.wave=2;game.points=400;game.waveTimer=0;game.worldTimer=999;game.weather.timer=999",
   );
   tick(1.2);
-  assert.equal(run("game.mode"), "checkpoint");
-  const time = run("game.clock");
-  tick(2);
-  assert.equal(run("game.clock"), time);
-  elements.proceed.click();
+  assert.ok(run("game.mode==='playing'&&game.sea&&!callTank()"));
   tick(3.1);
   assert.ok(run("game.carriers.length===1 && !game.boss && game.approach.time>4"));
   tick(5);
@@ -461,12 +457,9 @@ test("Checkpoint pauses, carrier precedes boss, three restores then a new run", 
     run("game.points=5000;end('test');renderHUD()");
     elements.proceed.click();
     assert.equal(run("retries"), i);
-    assert.equal(run("game.points"), 400);
-    assert.equal(run("game.clock"), time);
-    assert.ok(
-      run("game.mode==='playing' && !game.boss && game.approach.time===8 && game.shield>0"),
-    );
-    run("game.approach.time=1");
+    assert.equal(run("game.points"), 0);
+    assert.equal(run("game.clock"), 0);
+    assert.ok(run("game.mode==='playing' && !game.boss && !game.approach && game.shield>0"));
   }
   run("end('test');renderHUD()");
   elements.start.click();
@@ -482,7 +475,7 @@ test("Death statistics, medals, rank and bounded chart history survive a reload"
   };
   const { run, elements } = createHarness(storage);
   run(
-    "reset();hitEnemy(makeTank(300),10);hitEnemy(makeEnemy('fighter'),10);game.boss=makeBoss(0);hitEnemy(game.boss,100);game.clock=183;game.points=31000;end('test');renderHUD()",
+    "reset();game.stage=2;hitEnemy(makeTank(300),10);hitEnemy(makeEnemy('fighter'),10);game.boss=makeBoss(0);hitEnemy(game.boss,100);game.clock=183;game.points=31000;end('test');renderHUD()",
   );
   assert.match(elements["report-tally"].textContent, /1 aircraft · 1 tank · 1 boss/);
   assert.match(elements["report-awards"].textContent, /Giant slayer/);
@@ -520,7 +513,7 @@ test("Natural boss approach leaves existing terrain intact and only one deck on 
     for(let seed=1;seed<=24;seed++){
       reset({seed});
       for(let i=0;i<2100&&!game.boss;i++){
-        if(game.mode==="checkpoint")continueFlight();
+
         const prior=game.buildings.slice();
         updateWorld(.025);updateWaves(.025);
         if(prior.some(b=>b.x+b.w>-60&&!game.buildings.includes(b)))throw Error("Terrain vanished");
@@ -629,10 +622,12 @@ test("Cover orders protect Echo, failure adds a boss escort and success earns su
     assert.equal(run("game.enemies.length"), defend ? 3 : 4);
   }
 });
-test("A low fuel checkpoint preserves a runway reserve on retries", () => {
+test("The approach provides fuel and retries start fully fueled", () => {
   const { run } = createHarness();
-  run("reset();game.player.fuel=1;approachBoss(1);continueFlight();end('test');retryFlight()");
-  assert.equal(run("game.player.fuel"), 30);
+  run("reset();game.player.fuel=1;approachBoss(1)");
+  assert.equal(run("game.player.fuel"), 35);
+  run("end('test');retryFlight()");
+  assert.equal(run("game.player.fuel"), 100);
 });
 test("A successful bombing run cancels the mortar and clears the extraction route", () => {
   const { run } = createHarness();
@@ -738,17 +733,92 @@ test("Base facilities change actual sortie costs and timers", () => {
   );
   assert.ok(run("game.player.health>43"));
 });
+test("A clear banks one score, unlocks the next jet and resumes the saved mission", () => {
+  let saved;
+  const store = { getItem: () => saved, setItem: (_, value) => (saved = value) };
+  const { run, elements, tick } = createHarness(store);
+  elements["ready-hangar"].click();
+  elements["next-jet"].click();
+  assert.ok(elements["launch-jet"].disabled);
+  elements["hangar-close"].click();
+  run("reset();game.tally.escorts=1;game.boss=makeBoss(0);hitEnemy(game.boss,100)");
+  assert.equal(run("game.mode"), "flyout");
+  tick(0.5);
+  assert.ok(run("game.player.x>200"));
+  tick(2);
+  run("renderHUD()");
+  assert.ok(
+    run("game.mode==='complete'&&game.bonus&&career.recent.length===1&&career.cleared===1"),
+  );
+  elements.proceed.click();
+  assert.equal(run("game.stage"), 1);
+  const restored = createHarness(store);
+  assert.equal(restored.run("game.stage"), 1);
+  restored.elements["ready-hangar"].click();
+  restored.elements["next-jet"].click();
+  assert.equal(restored.elements["launch-jet"].disabled, false);
+});
+test("Critical hull resists hits but can still be destroyed", () => {
+  const { run } = createHarness();
+  run("reset();game.player.health=20;damage(20)");
+  assert.equal(run("game.player.health"), 11);
+  run("game.player.immune=0;damage(40)");
+  assert.equal(run("game.mode"), "over");
+});
+test("Ship sails at the waterline and takes deck bomb damage", () => {
+  const { run } = createHarness();
+  run(
+    "reset();callTank();game.tanks=[makeTank()];approachBoss(.1);game.boss=makeBoss(4);updateBoss(.1);bombBlast({x:game.boss.x,y:448,damage:5});draw()",
+  );
+  assert.ok(
+    run(
+      "game.boss.hp===game.boss.max-5&&game.boss.y>420&&!game.tanks.length&&!game.support.friendlyTanks.length&&!callTank()",
+    ),
+  );
+});
+test("Six facility tiers survive loading and enforce the cap", () => {
+  const { run } = createHarness();
+  assert.ok(
+    run(
+      "station.credits=5000;buildingCosts.every(()=>construct(0,'fuel'))&&!construct(0,'fuel')&&readStation(station).plots[0].level===6",
+    ),
+  );
+});
+test("Midnight Paris offers three reachable gates before the Hard coastline", () => {
+  const { run } = createHarness();
+  run(`missionIndex=1;difficulty="Hard";unfairOn=true;reset({seed:321});
+    for(let i=0;i<650&&!game.sea;i++){
+      input.x=150;input.y=game.gate?.y??160;update(.05);
+    }`);
+  assert.ok(run("game.sea && mission().qualifies()"));
+});
+test("Campaign routes progress in sequence across all boss classes", () => {
+  const { run } = createHarness();
+  run(`unfairOn=true;
+ for(let stage=0;stage<missions.length;stage++){
+ reset({seed:stage});
+ const seen=[];
+ for(let frame=0;frame<1200&&game.mode!=="complete";frame++){
+ update(.1);
+ if(game.stage!==stage)throw Error("wrong stage");
+ if(game.sea&&(game.tanks.length||game.support.friendlyTanks.length||game.buildings.length))throw Error("land unit offshore");
+ if(game.boss){draw();seen.push(game.boss.type);hitEnemy(game.boss,999)}
+ }
+ if(game.mode!=="complete"||seen.join()!==mission().bosses.map(i=>BOSS_TYPES[i].type).join())throw Error("wrong targets");
+ }`);
+  assert.equal(run("career.cleared"), 6);
+});
 test("Long deterministic simulation with real rendering and no NaN state", () => {
   reset();
-  run("reset({seed:2026});toggleUnfair();input.fire=true;");
+  run("missionIndex=5;reset({seed:2026});toggleUnfair();input.fire=true;");
   for (let i = 0; i < 3600; i++) {
     run(
-      "if(game.mode==='checkpoint')continueFlight();input.fire=true;input.x=170;input.y=game.boss?game.boss.y:155+Math.sin(game.clock)*90;if(game.support.tankCooldown<=0)callTank();if(game.support.wingCooldown<=0)callWingman();if(game.boss&&game.powers.freeze<=0)freezeBoss();update(.05);",
+      "input.fire=true;input.x=170;input.y=game.boss?game.boss.y:155+Math.sin(game.clock)*90;if(game.support.tankCooldown<=0)callTank();if(game.support.wingCooldown<=0)callWingman();if(game.boss&&game.powers.freeze<=0)freezeBoss();update(.05);",
     );
     if (i % 120 === 0) run("draw();renderHUD()");
   }
-  equal("game.mode", "playing");
-  ok("game.clock>170&&game.wave>=6&&game.kills>10");
+  equal("game.mode", "complete");
+  ok("game.tally.bosses===3&&game.kills>10");
   ok(
     "Number.isFinite(game.points)&&Number.isFinite(game.player.x)&&Number.isFinite(game.player.y)&&game.projectiles.length<400",
   );

@@ -2,7 +2,7 @@
 const crossing = { start: 105, exit: 585, descent: 2.4 };
 function deployAce() {
   const ace = makeEnemy("fighter", W + 28, 175);
-  const hp = 9 + Math.min(7, Math.floor(game.wave / 3) * 2);
+  const hp = 9 + Math.min(7, game.stage * 2);
   Object.assign(ace, {
     ace: true,
     name: "Raptor",
@@ -16,12 +16,12 @@ function deployAce() {
     station: 699,
   });
   game.enemies.push(ace);
-  notify("Hunt Raptor before it escapes · Win extra armor", 4);
+  notify("Atlas · Intercept Raptor for a shield!", 4);
 }
 function deployArmor() {
   game.waveTimer = Math.max(20, game.waveTimer);
   const tank = makeTank(W + 50);
-  const hp = 18 + Math.min(12, Math.floor(game.wave / 3) * 3);
+  const hp = 18 + Math.min(12, game.stage * 3);
   Object.assign(tank, { heavy: true, hp, max: hp, y: 437, rx: 46, ry: 26, timer: 2.7, lock: null });
   game.tanks.push(tank);
   // One unarmed repair craft forces a choice between air and ground targets.
@@ -38,7 +38,7 @@ function deployArmor() {
     mortar: 4.7,
   };
   dropSquad();
-  notify("Escort Echo · Bomb Bastion or order cover on red", 4);
+  notify("Echo · Bomb Bastion! Call cover on red.", 4);
 }
 function squadCover() {
   const s = game.escort;

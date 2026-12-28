@@ -21,6 +21,8 @@ const BOSS_TYPES = [
   { type: "citadel", name: "Iron Citadel", color: "#a76e55", rx: 65, ry: 35, hp: 28 },
   { type: "talon", name: "Crimson Talon", color: "#a64a70", rx: 58, ry: 31, hp: 31 },
   { type: "hydra", name: "Storm Hydra", color: "#557d92", rx: 67, ry: 36, hp: 34 },
+  { type: "rotor", name: "Black Kestrel", color: "#759257", rx: 63, ry: 32, hp: 32 },
+  { type: "ship", name: "Dreadnought", color: "#577598", rx: 88, ry: 31, hp: 43 },
 ];
 const PHASE_NAMES = ["Recon barrage", "Weapons unleashed", "Last stand"];
 
@@ -60,7 +62,7 @@ function makeBoss(index, wave = game.wave) {
   return {
     ...spec,
     x: W + 95,
-    y: 170,
+    y: spec.type === "ship" ? 428 : 170,
     hp: Math.ceil(max),
     max: Math.ceil(max),
     phase: 1,
@@ -73,32 +75,40 @@ function makeBoss(index, wave = game.wave) {
 function updateWaves(dt) {
   if (game.boss) return;
   game.waveTimer -= dt;
-  if (game.wave > 0 && game.wave % 3 !== 0 && game.waveTimer <= 1.7 && !game.approach) {
+  if (game.wave > 0 && game.wave < 3 && game.waveTimer <= 1.7 && !game.approach) {
     withdrawPatrol();
-    if (game.wave % 3 === 2) resolveEscort(false);
+    if (game.wave === 2) resolveEscort(false);
   }
   if (game.waveTimer > 0) return;
-  if ((game.wave + 1) % 3 === 0) {
+  if (game.sea || game.wave === 2) {
     approachBoss(dt);
     if (game.approach.time > 0) return;
     game.approach = null;
-  }
-  game.wave++;
-  game.waveTimer = (11 + random(0, 2)) * game.level.interval;
-  if (game.wave % 3 === 0) {
-    game.boss = makeBoss(Math.floor(game.wave / 3) - 1);
+    game.wave = 3;
+    game.boss = makeBoss(mission().bosses[game.tally.bosses], 3 + game.stage);
     enemyBackup(game.escort?.state === "lost" ? ["interceptor", "rotor"] : ["interceptor"]);
-    game.tanks.push(makeTank(W + 140));
-    notify("BOSS INBOUND — " + game.boss.name, 5);
+
+    notify(
+      {
+        rotor: "Echo · Fire when the chopper hovers!",
+        ship: "Vikrant · Bomb the deck or strafe low!",
+        talon: "Atlas · Watch for a high-speed pass!",
+        citadel: "Atlas · Dodge the spread. Hit the flight deck!",
+        hydra: "Echo · Slip between the twin volleys!",
+      }[game.boss.type],
+      4,
+    );
     tone(180);
     return;
   }
+  game.wave++;
+  game.waveTimer = (11 + random(0, 2)) * game.level.interval;
   game.escort = null;
-  const duel = game.wave % 3 === 1;
+  const duel = game.wave === 1;
   if (duel) deployAce();
   else deployArmor();
   const roster = [];
-  const count = 2 + Math.min(2, Math.floor(game.wave / 4));
+  const count = 2 + Math.min(2, Math.floor(game.stage / 2));
   for (let i = 0; i < count; i++) {
     // Draw without replacement to mix silhouettes within each wave.
     if (!roster.length) roster.push(...Object.keys(AIR_TYPES));
@@ -148,7 +158,7 @@ function firePlayer() {
       });
   }
   p.cooldown = unfairOn || game.rapid > 0 ? 0.12 : game.plane.gun;
-  tone(510);
+  playEffect("cannon");
   return true;
 }
 function dropBomb() {
@@ -256,7 +266,17 @@ function bossAttack(b) {
     phase = b.phase;
   const source = { x: b.x - b.rx + 5, y: b.y };
   const damage = 15 + phase * 2;
-  if (b.type === "citadel") {
+  if (b.type === "ship" || b.type === "rotor") {
+    for (let i = -phase; i <= phase; i++)
+      aimedShot(
+        source,
+        p,
+        b.type === "ship" ? 235 : 205,
+        "hostile",
+        { damage, radius: 5, kind: "shell" },
+        i * 0.17,
+      );
+  } else if (b.type === "citadel") {
     // Heavy wide barrages grow denser with damage.
     const angles =
       phase === 1 ? [0] : phase === 2 ? [-0.25, 0, 0.25] : [-0.42, -0.21, 0, 0.21, 0.42];
@@ -298,10 +318,15 @@ function updateBoss(dt) {
   // Freeze truly stops motion and attacks; health and phase transitions remain live.
   if (game.powers.freeze > 0 && b.x <= W - b.rx) return;
   b.age += dt;
-  b.x = Math.max(W - 155, b.x - 88 * dt);
+  const dash = b.type === "talon" ? 230 * Math.max(0, Math.sin(b.age * 2)) ** 4 : 0;
+  b.x = Math.max(W - 155, W + 95 - b.age * (b.type === "talon" ? 230 : 88)) - dash;
   const phase = b.phase,
     frequency = b.type === "talon" ? 1.6 : b.type === "hydra" ? 1.15 : 0.9;
-  b.y = clamp(195 + Math.sin(b.age * (frequency + phase * 0.26)) * (61 + phase * 22), 65, 355);
+  if (b.type === "ship") {
+    b.y = 428 + 2 * Math.sin(b.age * 3);
+    b.x -= 60 * (1 - Math.cos(b.age * 0.65));
+  } else if (b.type === "rotor") b.y = 190 + 95 * Math.tanh(3 * Math.sin(b.age * 1.2));
+  else b.y = clamp(195 + Math.sin(b.age * (frequency + phase * 0.26)) * (61 + phase * 22), 65, 355);
   b.timer -= dt;
   if (b.x < W - 55 && b.timer <= 0) {
     b.timer = Math.max(0.58, (b.type === "citadel" ? 1.9 : 1.6) - phase * 0.29);
@@ -325,6 +350,7 @@ function hitEnemy(target, amount) {
       notify(target.ace ? "Raptor down · +1 shield" : "Bastion down · Route clear");
     }
     if (boss) {
+      playEffect("bomb");
       const name = target.name;
       game.boss = null;
       withdrawPatrol();
@@ -335,6 +361,10 @@ function hitEnemy(target, amount) {
       for (const shot of game.projectiles) if (shot.team === "hostile") shot.dead = true;
       game.player.fuel = Math.min(100, game.player.fuel + 30);
       const relic = recoverRelic(target);
+      if (game.tally.bosses >= mission().bosses.length) {
+        beginFlyout();
+        return;
+      }
       bankRewards();
       saveCareer();
       notify(
@@ -358,6 +388,13 @@ function overlaps(shot, target) {
   );
 }
 function bombBlast(shot) {
+  playEffect("bomb");
+  if (
+    game.boss?.type === "ship" &&
+    Math.abs(shot.x - game.boss.x) < game.boss.rx + 24 &&
+    Math.abs(shot.y - game.boss.y) < 65
+  )
+    hitEnemy(game.boss, shot.damage);
   burst(shot.x, shot.y, "#f4a85b", 22);
   for (const target of game.tanks)
     if (!target.dead && dist(shot, target) < 64) hitEnemy(target, shot.damage);
@@ -366,6 +403,7 @@ function bombBlast(shot) {
 }
 function updateProjectiles(dt) {
   for (const s of game.projectiles) {
+    if (game.mode !== "playing") break;
     if (s.dead) continue;
     if (s.guided && game.boss) {
       const angle = Math.atan2(game.boss.y - s.y, game.boss.x - s.x);
@@ -418,7 +456,7 @@ function cleanCombat() {
   game.support.wingmen = game.support.wingmen.filter((w) => w.life > 0);
 }
 function callTank() {
-  if (game.mode !== "playing" || game.support.tankCooldown > 0) return false;
+  if (game.mode !== "playing" || game.sea || game.support.tankCooldown > 0) return false;
   const t = makeTank(Math.max(35, game.player.x - 130), true);
   game.support.friendlyTanks.push(t);
   game.support.tankCooldown = 23 * (1 - game.perks.tower);

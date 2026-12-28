@@ -42,7 +42,7 @@ function background() {
   sky.addColorStop(0.63, storm ? "#617984" : "#58caff");
   sky.addColorStop(1, storm ? "#879b91" : "#ffdeaa");
   rect(ctx, 0, 0, W, H, sky);
-  if (!storm) {
+  if (!storm && !mission().night) {
     const sunset = ctx.createLinearGradient(0, 0, 0, GROUND);
     sunset.addColorStop(0, "#35285d");
     sunset.addColorStop(0.54, "#d95873");
@@ -107,6 +107,7 @@ function background() {
     rect(ctx, 0, 0, W, GROUND, "#4a214c");
     ctx.globalAlpha = 1;
   }
+  if (mission().night) drawNight();
   drawTour();
   const off = (game.distance * 3.2) % 78;
   for (let x = -80 - off, i = 0; x < W + 80; x += 78, i++) {
@@ -118,6 +119,7 @@ function background() {
         rect(ctx, x + k, GROUND - height + 6 + j, 6, 5, (k + j) % 7 < 2 ? "#ffcb76" : "#5894ac");
     if (i % 4 === 1) line(ctx, x + 26, GROUND - height, x + 26, GROUND - height - 13, "#235170", 2);
   }
+
   const sea = ctx.createLinearGradient(0, GROUND, 0, H);
   sea.addColorStop(0, "#1ac0cb");
   sea.addColorStop(1, "#063477");
@@ -343,7 +345,8 @@ function drawBoss(b) {
   const color = b.flash > 0 && Math.floor(b.flash * 15) % 2 ? "#f0a46d" : b.color;
   const shadow = "#263b45",
     light = "#c5d4cf";
-  if (b.type === "citadel") {
+  if (b.type === "ship" || b.type === "rotor") drawFlagship(b, color);
+  else if (b.type === "citadel") {
     poly(
       ctx,
       [
@@ -476,6 +479,22 @@ function drawBoss(b) {
       light,
       shadow,
     );
+  }
+  if (b.type === "citadel") {
+    rect(ctx, -65, -29, 130, 6, "#172c48");
+    for (let x = -60; x < 65; x += 14) rect(ctx, x, -29, 7, 2, "#ffe694");
+    for (const x of [-44, 38]) {
+      rect(ctx, x - 11, 16, 22, 10, "#142744");
+      poly(
+        ctx,
+        [
+          [x - 9, 26],
+          [x + 9, 26],
+          [x, 39 + 4 * Math.sin(game.clock * 21)],
+        ],
+        "#64efff",
+      );
+    }
   }
   // Glowing phase markers make the state legible without English labels.
   for (let i = 0; i < b.phase; i++) circle(ctx, -16 + i * 13, 1, 4, "#ffb46c", "#542e37", 1);
@@ -678,7 +697,9 @@ function drawPlayer() {
     ctx.rotate(p.bank);
     ctx.scale(jetScale(), jetScale());
     if (!p.dock) {
-      const trail = (unfairOn && input.turbo ? 48 : 20) + Math.sin(game.clock * 57) * 4;
+      const trail =
+        (game.mode === "flyout" ? 95 : unfairOn && input.turbo ? 48 : 20) +
+        Math.sin(game.clock * 57) * 4;
       const flame = ctx.createLinearGradient(-26 - trail, 0, -26, 0);
       flame.addColorStop(0, "#0ddfff00");
       flame.addColorStop(0.6, "#16ceff");
@@ -723,7 +744,21 @@ function drawBossHud() {
   const b = game.boss;
   if (!b) return;
   roundRect(W / 2 - 175, 12, 350, 49, 7, "#14252edb", "#b99d74");
-  label(b.name.toUpperCase() + "  •  PHASE " + b.phase + "/3", W / 2, 29, 12, "#ffe1ab", "center");
+  label(
+    b.name.toUpperCase() +
+      "  " +
+      (game.tally.bosses + 1) +
+      "/" +
+      mission().bosses.length +
+      "  •  PHASE " +
+      b.phase +
+      "/3",
+    W / 2,
+    29,
+    12,
+    "#ffe1ab",
+    "center",
+  );
   rect(ctx, W / 2 - 159, 36, 318, 7, "#394849");
   const ratio = clamp(b.hp / b.max, 0, 1);
   rect(ctx, W / 2 - 159, 36, 318 * ratio, 7, ["#e1b76b", "#e5a05e", "#ef775e"][b.phase - 1]);
@@ -747,12 +782,7 @@ function drawPowers() {
 function drawOverlay() {
   if (game.approach) {
     const a = game.approach;
-    const name = BOSS_TYPES[Math.floor(game.wave / 3) % BOSS_TYPES.length].name;
-    if (a.time > 6) {
-      const x = a.time > 8 ? 965 - (9 - a.time) * 825 : 140 - (8 - a.time) * 115;
-      drawAircraft(x, 105, "bomber", "#70efd6", true, 1.25);
-      label("CHECKPOINT", x, 75, 11, "#edffff", "center", "800");
-    }
+    const name = BOSS_TYPES[mission().bosses[game.tally.bosses]].name;
     roundRect(260, 12, 380, 40, 7, "#241e23ef", "#ef9068");
     label(
       "BOSS INCOMING  ·  " + name + "  ·  " + Math.ceil(a.time) + "s",
@@ -772,6 +802,7 @@ function drawOverlay() {
 }
 function draw() {
   background();
+  drawShore();
   for (const b of game.buildings) drawBuilding(ctx, b);
   for (const c of game.carriers) drawCarrier(ctx, c, game.clock);
   if (game.gate) drawGate(game.gate);
@@ -790,6 +821,7 @@ function draw() {
   drawPowers();
   drawWeather();
   drawPlayer();
+  if (mission().night) drawSight();
   drawRescue();
   for (const p of game.particles) {
     ctx.globalAlpha = clamp(p.life / p.max, 0, 1);

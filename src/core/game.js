@@ -45,6 +45,9 @@ function reset({ seed = Date.now(), mode = "playing" } = {}) {
   const perks = stationLoadout();
   sortiePaid = 0;
   Object.assign(game, {
+    stage: missionIndex,
+    sea: false,
+    departure: 0,
     perks,
     payment: 0,
     mode,
@@ -94,7 +97,8 @@ function reset({ seed = Date.now(), mode = "playing" } = {}) {
     shield: perks.relic === 0 ? 1 : 0,
     rapid: perks.relic === 1 ? 12 : 0,
     particles: [],
-    notice: mode === "ready" ? "Ready for deployment." : "Sortie started — stay alert.",
+    notice:
+      mode === "ready" ? "Ready for deployment." : "Atlas · " + mission().challenge + " for +1,500",
     noticeTime: 4,
     worldTimer: 0.65,
     worldSequence: 0,
@@ -166,7 +170,14 @@ function damage(amount, source = "Hostile fire") {
   }
   p.health = Math.max(
     0,
-    p.health - Math.round(amount * game.level.damage * game.plane.damage * (1 - game.perks.armor)),
+    p.health -
+      Math.round(
+        amount *
+          (p.health <= 20 ? 0.45 : 1) *
+          game.level.damage *
+          game.plane.damage *
+          (1 - game.perks.armor),
+      ),
   );
   burst(p.x, p.y, "#e78b54", 8);
   if (!p.health) end(source);
@@ -237,11 +248,15 @@ function movePlayer(dt) {
     if (unfairOn) p.y = GROUND - 30;
     else end("Ground collision");
   }
-  // Even the longest opening sector should reach the refueling checkpoint.
+  // Even the longest opening sector should reach the flagship.
   if (!p.dock && !unfairOn)
-    p.fuel = Math.max(0, p.fuel - (game.boss ? 3 : 2.25) * dt * (1 - game.perks.fuel));
+    p.fuel = Math.max(
+      0,
+      p.fuel - (game.boss ? 1.8 : game.sea ? 1 : 2.25) * dt * (1 - game.perks.fuel),
+    );
 }
 function update(dt) {
+  if (game.mode === "flyout") return flyout(Math.min(0.2, dt));
   if (game.mode !== "playing" || !Number.isFinite(dt) || dt <= 0) return;
   // Substep even on slower machines; prevents bullets tunneling through units.
   const steps = Math.ceil(Math.min(dt, 0.2) / 0.025);
@@ -268,6 +283,7 @@ function update(dt) {
     updateEscort(step);
     updateSquad(step);
     updatePowers(step);
+    if (game.mode !== "playing") break;
     updateProjectiles(step);
     if (game.mode !== "playing") break;
     updatePickups(step);

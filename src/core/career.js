@@ -47,7 +47,7 @@ function pilotRank() {
 function flightTime(seconds) {
   return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
 }
-function recordProgress(died) {
+function recordProgress(finished) {
   const before = pilotRank();
   const earned = [];
   for (const [name, , qualifies] of medals) {
@@ -56,11 +56,12 @@ function recordProgress(died) {
       earned.push(name);
     }
   }
-  if (died) {
+  if (finished) {
     const row = {
       score: game.points,
       time: Math.floor(game.clock),
       wave: game.wave,
+      stage: game.stage + 1,
       difficulty,
       assisted: game.assisted,
     };

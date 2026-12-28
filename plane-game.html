@@ -46,7 +46,7 @@
           <span>FUEL</span><strong id="fuel-value">100%</strong>
           <div class="meter"><i id="fuel-bar"></i></div>
         </div>
-        <div class="instrument compact"><span>WAVE</span><strong id="wave">01</strong></div>
+        <div class="instrument compact"><span>LEVEL</span><strong id="wave">01</strong></div>
         <div class="instrument compact"><span>SCORE</span><strong id="score">0</strong></div>
         <div class="instrument compact"><span>DISTANCE</span><strong id="distance">0</strong></div>
         <div class="instrument compact">
@@ -93,7 +93,7 @@
           </section>
           <section id="ready-menu" aria-label="Launch options">
             <div class="launch-card">
-              <h2>Lead your squad</h2>
+              <select id="mission-select" aria-label="Campaign level"></select>
               <p>Arrow keys or touch to fly · Space to fire</p>
               <div class="launch-actions">
                 <button id="ready-hangar" aria-haspopup="dialog" aria-controls="hangar">
@@ -234,7 +234,7 @@
       </section>
       <footer class="base-bottom">
         <div>
-          <span id="save-state"></span><br />Earn credits at checkpoints, boss victories and flight
+          <span id="save-state"></span><br />Earn credits at level clears, boss victories and flight
           reports.
         </div>
         <button id="audio-toggle"></button>
@@ -334,6 +334,7 @@
     <script src="src/core/career.js"></script>
     <script src="src/base/command.js"></script>
     <script src="src/media/sound.js"></script>
+    <script src="src/core/campaign.js"></script>
     <script src="src/core/game.js"></script>
     <script src="src/gameplay/checkpoints.js"></script>
     <script src="src/gameplay/reinforcements.js"></script>
