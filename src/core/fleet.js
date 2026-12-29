@@ -69,6 +69,18 @@ const fleet = [
     ],
     wing: [10, 0, -5, 16, -12, 16, -10, 6, -24, 3, -17, 0],
   },
+  {
+    name: "Prism",
+    role: "Pulse laser · 3 damage",
+    laser: true,
+    color: "#23ffde",
+    speed: 390,
+    gun: 0.32,
+    bomb: 1.6,
+    damage: 1.1,
+    outline: [-32, -16, -14, -12, -6, -5, 12, -5, 35, 0, 12, 5, -6, 5, -14, 12, -32, 16, -22, 0],
+    wing: [12, 0, -8, 15, -26, 14, -10, 2],
+  },
 ];
 const difficulties = {
   Easy: { damage: 0.6, interval: 1.35 },

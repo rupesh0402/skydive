@@ -146,7 +146,7 @@ function showReport() {
     : "SORTIE ENDED · " + game.reason;
   el("report-title").textContent = stopped
     ? game.stage === missions.length - 1
-      ? "Campaign complete"
+      ? game.unlock || "Campaign complete"
       : game.unlock || "Mission accomplished"
     : pilotRank() + (game.placing ? " · #" + game.placing + " high score" : "");
   el("report-score").textContent =

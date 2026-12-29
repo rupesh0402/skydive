@@ -328,6 +328,7 @@ function drawAircraft(
 }
 function drawEnemy(e) {
   if (e.x < -60 || e.x > W + 70) return;
+  if (e.delivery !== undefined) drawRepairCrew(e);
   if (e.ace) {
     drawAircraft(e.x, e.y, "fighter", e.color, true, 1.36);
     label("★ RAPTOR", e.x, e.y - 35, 12, "#fff3c5", "center");
@@ -544,7 +545,12 @@ function drawProjectile(s) {
   ctx.save();
   ctx.translate(s.x, s.y);
   ctx.rotate(Math.atan2(s.vy, s.vx));
-  if (s.guided) {
+  if (s.kind === "laser") {
+    line(ctx, -89, 0, 0, 0, "#734bff66", 13);
+    line(ctx, -76, 0, 0, 0, "#11ffed", 6);
+    line(ctx, -68, 0, 0, 0, "#ffffff", 2);
+    circle(ctx, 0, 0, 4, "#ffffff");
+  } else if (s.guided) {
     line(ctx, -36, 0, -6, 0, "#ccffff80", 4);
     line(ctx, -16, 0, 0, 0, "#ff982e", 6);
     poly(

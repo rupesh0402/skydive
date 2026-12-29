@@ -67,3 +67,28 @@ function updateSquad(dt) {
   }
   game.troops = game.troops.filter((s) => s.life > 0 && s.y < GROUND - 16);
 }
+
+// One interceptable repair flight per boss. The ropes stay attached to moving targets.
+function callRepairCrew() {
+  const transport = makeEnemy("rotor", W + 45, 106);
+  transport.delivery = 0;
+  transport.hp = transport.max = 5;
+  game.enemies.push(transport);
+  notify("Atlas · Shoot down the repair chopper!", 4);
+}
+function updateTransport(e, dt) {
+  const b = game.boss;
+  if (!b) {
+    e.retreat = true;
+    return;
+  }
+  e.x = Math.max(548, e.x - 215 * dt);
+  if (e.x > 548) return;
+  e.delivery = Math.min(1, e.delivery + dt / 3);
+  if (e.delivery < 1) return;
+  const before = b.hp;
+  b.hp = Math.min(b.max, b.hp + Math.ceil(b.max * 0.18));
+  burst(b.x, b.y, "#73ffae", 14);
+  notify("Enemy engineers restored " + (b.hp - before) + " HP");
+  e.retreat = true;
+}

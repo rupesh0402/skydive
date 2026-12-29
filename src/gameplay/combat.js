@@ -58,7 +58,7 @@ function makeTank(x = W + 45, friendly = false) {
 }
 function makeBoss(index, wave = game.wave) {
   const spec = BOSS_TYPES[index % BOSS_TYPES.length];
-  const max = spec.hp + Math.max(0, wave - 3) * 1.5;
+  const max = spec.hp * 1.35 + Math.max(0, wave - 3) * 2;
   return {
     ...spec,
     x: W + 95,
@@ -144,21 +144,22 @@ function firePlayer() {
   const p = game.player;
   if (game.mode !== "playing" || p.cooldown > 0) return false;
   // All manually marked or automatically detected muzzles are kept.
+  const laser = game.plane.laser && !usingSketch();
+  const weapon = laser ? { kind: "laser", damage: 3, radius: 4 } : { kind: "tracer" };
+  const speed = laser ? 1050 : 520;
   const points = getFiringPoints();
   const angle = p.bank;
   for (const point of points) {
     const x = point.x * Math.cos(angle) - point.y * Math.sin(angle);
     const y = point.x * Math.sin(angle) + point.y * Math.cos(angle);
-    projectile(p.x + x * jetScale(), p.y + y * jetScale(), 520, 0, "friendly", { kind: "tracer" });
+    projectile(p.x + x * jetScale(), p.y + y * jetScale(), speed, 0, "friendly", weapon);
   }
   if ((unfairOn || game.rapid > 0) && !usingSketch()) {
     for (const offset of [-11, 11])
-      projectile(p.x + 29 * jetScale(), p.y + offset * jetScale(), 520, 0, "friendly", {
-        kind: "tracer",
-      });
+      projectile(p.x + 29 * jetScale(), p.y + offset * jetScale(), speed, 0, "friendly", weapon);
   }
   p.cooldown = unfairOn || game.rapid > 0 ? 0.12 : game.plane.gun;
-  playEffect("cannon");
+  playEffect(laser ? "laser" : "cannon");
   return true;
 }
 function dropBomb() {
@@ -180,6 +181,10 @@ function updateCombat(dt) {
   for (const e of game.enemies) {
     if (e.dead) continue;
     e.age += dt;
+    if (e.delivery !== undefined && !e.retreat) {
+      updateTransport(e, dt);
+      continue;
+    }
     movePatrol(e, dt);
     if (e.retreat) continue;
     if (e.repair) {
@@ -252,6 +257,7 @@ function updateCombat(dt) {
 function advanceBossPhase(b) {
   const phase = b.hp <= b.max / 3 ? 3 : b.hp <= (b.max * 2) / 3 ? 2 : 1;
   if (phase > b.phase) {
+    const firstCall = b.phase === 1;
     b.phase = phase;
     if (phase === 2) enemyBackup(["drone", "fighter"]);
     b.timer = Math.max(0.55, Math.min(b.timer, 1.0));
@@ -259,9 +265,11 @@ function advanceBossPhase(b) {
     notify(b.name + " — phase " + b.phase + ": " + PHASE_NAMES[phase - 1], 4);
     burst(b.x, b.y, "#ffc47a", 18);
     tone(200 + phase * 75);
+    if (firstCall) callRepairCrew();
   }
 }
 function bossAttack(b) {
+  playEffect("salvo");
   const p = game.player,
     phase = b.phase;
   const source = { x: b.x - b.rx + 5, y: b.y };
@@ -344,6 +352,7 @@ function hitEnemy(target, amount) {
     burst(target.x, target.y, boss ? "#ffbf65" : "#e9965f", boss ? 38 : 16);
     game.tally[boss ? "bosses" : target.type ? "jets" : "tanks"]++;
     awardKill(boss ? 2000 : target.ace || target.heavy ? 600 : target.type ? 100 : 175);
+    if (target.delivery !== undefined && !target.retreat) notify("Echo · Repair crew intercepted!");
     if (target.ace || target.heavy) {
       game.tally.commanders++;
       if (target.ace) game.shield++;

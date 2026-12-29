@@ -123,7 +123,7 @@ test("Start, touch scaling, arrow steering, pause and restart", () => {
 });
 test("Hangar previews, launch stats, restart and custom sketch retention", () => {
   const { elements, run, window } = createHarness();
-  run("hasSketch=true;career.cleared=5");
+  run("hasSketch=true;career.cleared=6");
   assert.ok(run("fleet.length") >= 6);
   for (let i = 0; i < run("fleet.length"); i++) {
     elements["hangar-open"].click();
@@ -619,7 +619,7 @@ test("Cover orders protect Echo, failure adds a boss escort and success earns su
     );
     assert.equal(run("game.enemies.length"), defend ? 1 : 2);
     run("hitEnemy(game.boss,game.boss.max*.4)");
-    assert.equal(run("game.enemies.length"), defend ? 3 : 4);
+    assert.equal(run("game.enemies.length"), defend ? 4 : 5);
   }
 });
 test("The approach provides fuel and retries start fully fueled", () => {
@@ -807,6 +807,36 @@ test("Campaign routes progress in sequence across all boss classes", () => {
  if(game.mode!=="complete"||seen.join()!==mission().bosses.map(i=>BOSS_TYPES[i].type).join())throw Error("wrong targets");
  }`);
   assert.equal(run("career.cleared"), 6);
+});
+test("Prism unlocks on the final clear and fires three-damage laser pulses", () => {
+  const { run, elements } = createHarness();
+  run(
+    "career.cleared=5;missionIndex=5;reset();game.tally.bosses=2;game.boss=makeBoss(4);hitEnemy(game.boss,999);flyout(2);renderHUD()",
+  );
+  assert.match(elements["report-title"].textContent, /Prism/);
+  elements["hangar-open"].click();
+  elements["prev-jet"].click();
+  elements["launch-jet"].click();
+  run("firePlayer();draw()");
+  assert.ok(
+    run(
+      "game.projectiles[0].kind==='laser'&&game.projectiles[0].damage===3&&game.projectiles[0].vx>1000",
+    ),
+  );
+});
+test("One repair delivery per boss, interceptable during descent", () => {
+  for (const intercept of [false, true]) {
+    const { run } = createHarness();
+    run(
+      "reset();game.boss=makeBoss(0,3);hitEnemy(game.boss,16);var chopper=game.enemies.find(e=>e.delivery===0);var before=game.boss.hp;for(let i=0;i<120;i++)updateCombat(.025);draw()",
+    );
+    assert.ok(run("chopper.delivery>0&&chopper.delivery<1"));
+    if (intercept) run("hitEnemy(chopper,5)");
+    run("for(let i=0;i<100;i++)updateCombat(.025);advanceBossPhase(game.boss)");
+    assert.equal(run("game.boss.hp-before"), intercept ? 0 : 7);
+    run("hitEnemy(game.boss,19)");
+    assert.equal(run("game.enemies.filter(e=>e.delivery!==undefined).length"), 1);
+  }
 });
 test("Long deterministic simulation with real rendering and no NaN state", () => {
   reset();

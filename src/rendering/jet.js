@@ -34,5 +34,10 @@ function drawJet(c, plane, x, y, angle, scale) {
   panel([2, -6, 5, -8, 8, -7, 5, -6], "#ecfeff");
   c.fillStyle = "#ff6146";
   c.fillRect(bx, by - 1, 2, 2);
+  if (plane.laser) {
+    panel([8, 0, 26, -3, 36, 0, 26, 3], "#471892", "#81fff4");
+    c.fillStyle = "#e3ffff";
+    c.fillRect(18, -0.8, 18, 1.6);
+  }
   c.restore();
 }

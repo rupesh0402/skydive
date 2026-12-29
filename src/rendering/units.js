@@ -212,3 +212,29 @@ function drawSight() {
     circle(ctx, target.x, p.y, 10, null, "#7bffcb", 2);
   }
 }
+
+function drawRepairCrew(e) {
+  if (e.retreat || !game.boss) return;
+  const b = game.boss;
+  label(
+    "REPAIR · " + Math.ceil((1 - e.delivery) * 3) + "s",
+    e.x,
+    e.y - 34,
+    12,
+    "#ffcf91",
+    "center",
+  );
+  if (!e.delivery) return;
+  for (const side of [-1, 1]) {
+    const x = e.x + side * 12,
+      y = e.y + 12,
+      tx = b.x + side * 22,
+      ty = b.y - 15;
+    line(ctx, x, y, tx, ty, "#ffaf65", 1.6);
+    const px = lerp(x, tx, e.delivery),
+      py = lerp(y, ty, e.delivery);
+    circle(ctx, px, py - 6, 4, "#ffb053", "#361823");
+    rect(ctx, px - 4, py - 2, 8, 9, "#fc533a");
+    for (const d of [-1, 1]) line(ctx, px + d * 2, py + 5, px + d * 5, py + 12, "#201d30", 3);
+  }
+}

@@ -25,6 +25,8 @@ function tone(frequency) {
 
 // Local recordings load on demand. Never block gameplay on decoding or autoplay.
 const soundFiles = {
+  laser: "assets/audio/laser.wav",
+  salvo: "assets/audio/salvo.wav",
   cannon: "assets/audio/cannon.wav",
   bomb: "assets/audio/bomb.wav",
   boss: "assets/audio/boss.wav",
@@ -36,8 +38,10 @@ function playEffect(key) {
   try {
     if (!clips.has(key)) clips.set(key, new window.Audio(soundFiles[key]));
     const clip = clips.get(key);
-    if (key === "cannon" && !clip.paused && clip.currentTime < 0.34) return;
-    clip.volume = key === "cannon" ? 0.19 : 0.48;
+    const spacing = { cannon: 0.24, laser: 0.14, salvo: 0.55 };
+    if (!clip.paused && clip.currentTime < (spacing[key] || 0)) return;
+    if (key === "salvo" || key === "cannon") clip.playbackRate = 0.94 + Math.random() * 0.12;
+    clip.volume = { cannon: 0.24, laser: 0.23, salvo: 0.25, boss: 0.55 }[key] ?? 0.48;
     clip.currentTime = 0;
     clip.play()?.catch(() => {});
   } catch {

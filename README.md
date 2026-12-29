@@ -12,7 +12,7 @@ An offline, side-scrolling air-combat game. Fly through shifting weather, defend
 
 ## Your next sortie
 
-- **Pick your aircraft.** Choose from six jets, each with its own strengths and tradeoffs.
+- **Pick your aircraft.** Choose from seven jets, each with its own strengths and tradeoffs.
 - **Own the skies.** Battle changing enemy waves, ground armor, and multi-phase bosses.
 - **Bring everyone home.** Rescue a parachuting pilot and land on a moving carrier to deliver them.
 - **Call for backup.** Deploy a tank, summon a wingman, or request an airstrike.
@@ -91,7 +91,7 @@ Hover near a parachuting survivor until the rescue ring fills, then deliver them
 
 Select a level on the launch screen. Every level starts on land, crosses the coast and ends with one to three bosses offshore. Tanks and airstrikes stay on land. Land on Vikrant for repairs, then strafe ships low or bomb their decks. On night sorties the green sight shows an aligned target. At 20% hull or below incoming damage drops by 55% before rounding. Ground crashes are still fatal.
 
-The level start is your checkpoint. **Three retries** grant a shield and brief protection, then the level starts fresh. The final kill triggers an automatic flyout and debrief. Complete the optional challenge for 1,500 extra points. The first five clears each unlock a jet in Hangar. Mission definitions and bonus conditions live in [campaign.js](src/core/campaign.js).
+The level start is your checkpoint. **Three retries** grant a shield and brief protection, then the level starts fresh. The final kill triggers an automatic flyout and debrief. Complete the optional challenge for 1,500 extra points. All six first clears each unlock a jet in Hangar. Mission definitions and bonus conditions live in [campaign.js](src/core/campaign.js).
 
 **Unfair mode** is optional and starts OFF. Switch it on for infinite fuel, invincibility, rapid fire, gradual repair, a pickup magnet, black hole (**B**), boss freeze (**F**), and turbo (**Shift**). Unfair runs are labeled in your records.
 
@@ -105,6 +105,9 @@ The level start is your checkpoint. **Three retries** grant a shield and brief p
 | **Redline** | Sustained cannon fire | Takes 25% more damage |
 | **Ironclad** | Staying in the fight | Slowest; takes 35% less damage |
 | **Solar Flare** | Quick ground attacks | Slowest cannon |
+| **Prism** | Three-damage laser pulses | Clear Last Armada to unlock |
+
+When a boss drops to two-thirds health, a repair helicopter arrives. Destroy it before the engineers finish their three-second descent or the boss recovers 18% of its maximum health, rounded up. Each boss gets one delivery attempt.
 
 Choose **Easy**, **Normal**, or **Hard** in the Hangar. Easy reduces incoming damage by 40% and extends air duel intervals by 35%; Hard increases damage by 40% and shortens air duel intervals by 25%. Ground crashes end a sortie on every difficulty.
 
